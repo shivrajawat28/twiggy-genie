@@ -1,34 +1,31 @@
-# 27 December — pre-push / deployment checklist
+# Twiggy Genie — 27 December 2026 submission checklist
 
-The package is a **local QA release**, not a live submission. Do not publish before the intended date.
+The source is already public and the v1.1.2 code is deployed. Submission to the challenge portal is a separate action.
 
-## Before publishing
-- [ ] Review India AI Open / AccioJob competition rules for AI-assisted coding and dataset redistribution.
-- [ ] Extract the v1.1.0 ZIP to a new directory. Do not overwrite an unrelated or old repo.
-- [ ] Create fresh venv, install pinned requirements, run `python scripts/release_qa.py --browser`.
-- [ ] Confirm required gate passes, 40 intents are executed and no constraint violations are observed.
-- [ ] Ensure `.env`, bearer tokens, DB files, API keys, browser state, .venv and local caches are absent from the commit.
-- [ ] Authenticate GitHub CLI (`gh auth login`) or create a new empty **public** repository after unlock. Do not reuse an old repo.
-- [ ] Configure LLM provider through environment variables/secrets (never paste a secret into README or Git).
-- [ ] If public hosting supports persistent disk, configure `TWIGGY_DB` and run a single instance; if using ephemeral free hosting, document restarts lose state.
+## Published and verified
 
-## Publish (only on the chosen date)
-```bash
-git init
-git add .
-git status --short
-git commit -m "Twiggy Genie v1.1.0: verified MCP commerce and AI agent"
-git branch -M main
-gh repo create twiggy-genie --public --source=. --remote=origin --push
-```
-Verify public visibility and that GitHub Actions release QA and Docker build/boot jobs pass.
+- [x] Public repository: https://github.com/shivrajawat28/twiggy-genie
+- [x] Render Free web service, Singapore region, Docker, HTTPS, health path `/health`.
+- [x] Public web app: https://twiggy-genie-n9to.onrender.com
+- [x] MCP endpoint: https://twiggy-genie-n9to.onrender.com/mcp
+- [x] Public test token route: `POST /api/eval/token`; README includes the exact sample request.
+- [x] Gemini key set privately in Render; live Gemini function call observed.
+- [x] v1.1.2 backend isolated release gate 13/13, 43 unit tests, 21/21 adversarial cases and 40 deterministic sample intents.
+- [x] Public hosted official MCP SDK safety smoke passed.
+- [x] Docker build/boot CI passed.
+- [x] No unexpected credential, database or private key files in tracked files; pattern scan found no apparent secrets.
+- [x] Latest hosted evaluation executed all 40; 35/40 task success and zero observed violations. 39/40 real Gemini; case #30 had HTTP 429 and safe successful fallback. Strict all-live gate remains red (not hidden). [Evidence](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51957534495).
+- [x] Hosted real desktop/mobile Chromium acceptance 16/16.
 
-## Hosted QA
-- [ ] Deploy via Docker to a persistent-volume service with HTTPS, `ENABLE_EVAL_TOKEN=true`, correct loopback PORT/MCP_INTERNAL_URL.
-- [ ] Test `GET /health`, `POST /api/eval/token` and actual hosted `/mcp` bearer header with Inspector.
-- [ ] Execute real hosted MCP ordering smoke, second confirmation, replay denial, allergic/veg/Jain trap and 2-account isolation.
-- [ ] Set `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, optional actual cost rates. Verify usage.mode is llm, not fallback. Run live 40-sample evaluation and retain measured JSON; cost may be incurred.
-- [ ] Test real browser microphone permissions and speech playback (optional bonus).
-- [ ] Verify demo order status pushes, group invite import and responsive UI.
-- [ ] Record 2–3 min walkthrough: architecture, code-level confirmation, ask vs act, injection trap, unavailable sample failure.
-- [ ] Submit only verified public URLs, README and actual metrics by the challenge deadline.
+## Submission day
+
+- [ ] Check competition rules for AI-assistance disclosures and permission to redistribute the official catalogue.
+- [ ] Warm the service by opening https://twiggy-genie-n9to.onrender.com/health and wait for `{"status":"ok"}`.
+- [ ] Open the app in a fresh private window and try the demo with vegetarian diet, peanut allergy, Bengaluru, budget ₹500.
+- [ ] Send: "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian". Inspect tool trace and cart preview before confirming.
+- [ ] Say "yes" only after preview; verify simulated order tracking.
+- [ ] Record a 2–3 minute walkthrough: architecture, why confirmation ID is server-side, ask vs act, actual hosted baseline failure and the fix.
+- [ ] If claiming voice bonus, exercise real microphone and speech playback in Chrome. Automated UI checks verify controls, not audio capture/playback.
+- [ ] Submit public repo URL, hosted app URL, remote MCP URL, README, and measured evaluation evidence.
+
+No actual payment, real delivery, or competition submission is performed by the demo. Render Free may spin down and SQLite state may be reset; use a fresh eval user after a restart. Do not submit API keys or bearer tokens.

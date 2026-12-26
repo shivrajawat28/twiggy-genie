@@ -1,0 +1,32 @@
+{
+  "browser": "Chromium",
+  "checks": 16,
+  "passed": [
+    "signup and profile",
+    "logout revokes bearer",
+    "login persisted profile",
+    "preview and no premature order",
+    "visible tool trace",
+    "multi-turn quantity",
+    "swap less spicy",
+    "confirmed order and cart reset",
+    "tracking events visible",
+    "group invite generated",
+    "guest cannot import",
+    "host imports and previews, not places",
+    "mobile no horizontal overflow",
+    "mobile profile modal visible",
+    "voice controls available",
+    "no browser JS runtime errors"
+  ],
+  "runtime_errors": [],
+  "viewport_desktop": [
+    1440,
+    900
+  ],
+  "viewport_mobile": [
+    390,
+    844
+  ],
+  "voice_note": "Controls checked; actual microphone permissions/recognition/audio output not exercised."
+}

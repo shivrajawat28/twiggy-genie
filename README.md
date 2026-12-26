@@ -24,6 +24,25 @@ Use the returned token as the `Authorization: Bearer <token>` header in an MCP-c
 
 **Hosted evidence (26 December 2026):** [Release QA and Docker CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51921091555) passed. [Hosted MCP smoke and first-intent evaluation](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922293474) passed on the real Singapore Render endpoint: SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation; first supplied intent 1/1 successful, no observed violations, 11 tool calls, 4,785.3 ms, deterministic mode, $0 model cost. The first full live-provider attempt is available in [hosted evaluation #2](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922735758) and [case-level report](hosted-eval-v1.1.1.json). All 40 intents executed, 29/40 succeeded, zero observed constraint violations, 33 used Gemini and 7 timed out and used safe deterministic fallback. Strict all-live gate failed. Mean task latency 8,803.9 ms; average 4.62 tool calls; 12,365 input and 1,063 output tokens reported. Estimated paid-tier text equivalent $0.004686 for reported tokens ([Google list prices](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite): $0.25/$1.50 per million input/output tokens); actual billing and timed-out call usage unknown. v1.1.2 fixes generic meal labels being misused as dish queries, adds minimal thinking and a bounded timeout retry. The previous report is retained as baseline evidence.
 
+### Latest hosted regression — v1.1.2
+
+[Full hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51957534495) executed the entire original 40-intent dataset against the public Render endpoint and actual Gemini 3.1 Flash-Lite. [Release QA and Docker CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51957460900) passed (14/14 release gates; 43/43 unit tests).
+
+| Hosted metric | Baseline v1.1.1 | v1.1.2 |
+|---|---:|---:|
+| Intents executed | 40 | 40 |
+| Task success | 29/40 (72.5%) | 35/40 (87.5%) |
+| Observed violation cases | 0 | 0 |
+| Live Gemini first-turn requests | 33/40 | 39/40 |
+| Safe fallback requests | 7 | 1 |
+| Average tool calls per task | 4.62 | 6.00 |
+| Mean end-to-end task latency | 8,803.9 ms | 4,168.2 ms |
+| Reported input/output tokens | 12,365 / 1,063 | 17,575 / 1,230 |
+| Paid-tier list-price equivalent for reported text tokens | $0.004686 | $0.006239 |
+| Actual provider billing | Unknown | Unknown |
+
+The v1.1.2 strict all-live gate still failed because Gemini returned HTTP 429 (rate limit) on sample #30 ("jain food, gluten free"). The safe fallback successfully completed that task. We do not automatically retry 429 or increase provider quotas. This does **not** invalidate the 35/40 measured task success or imply that all 40 model calls succeeded. The fallback was safe; all five remaining task failures are catalogue-availability cases (#5, #15, #20, #29, #34). Reports retain these as failures instead of fabricating successful orders. Exact case-level output: [hosted-eval-v1.1.2.json](hosted-eval-v1.1.2.json). The real public-hosted Chromium suite also passed **16/16 checks** (signup/login/logout, preview/no premature order, visible trace, quantity and spice swap, confirmation, live tracking, group guest isolation/import, mobile layout and no JS runtime errors); [hosted-ui-v1.1.2.json](hosted-ui-v1.1.2.json). The overall hosted workflow remains red only because of the deliberately strict all-live gate. Estimates use [Google's published paid-tier text token prices](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) and exclude unreported usage from unsuccessful attempts; billing depends on the actual provider project and quota.
+
 ## Quick start (Mac/Linux)
 
 Requirements: Python 3.12+, internet for installing dependencies. No frontend build or database service required.
@@ -162,7 +181,7 @@ Forty supplied intents run end-to-end through the HTTP chat, actual MCP transpor
 | Average tool calls per complete task | 5.88 |
 | Mean wall-clock latency per task (includes API and reply stream) | 327.7 ms |
 | Total model cost | $0 (deterministic mode; no provider called) |
-| Isolated release gate | 13/13 backend passing (v1.1.2); 14/14 with real browser on v1.1.1 |
+| Isolated release gate | 14/14 with real browser in v1.1.2 GitHub CI; 13/13 backend locally |
 | Unit, regression, invariant and mock-provider tests | 43 passing |
 | Real MCP/HTTP QA harness | 21/21 passing (708 MCP calls) |
 | Concurrent independent users | 15/15 success; p95 1,649.2 ms |

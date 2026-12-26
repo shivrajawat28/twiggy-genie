@@ -7,7 +7,7 @@ flowchart LR
     Browser[Genie Web UI] -->|Auth + SSE chat| FastAPI
     External[Cursor / MCP Inspector] -->|Bearer /mcp| MCP[Official FastMCP server]
     FastAPI --> Agent[Genie intent + workflow]
-    Agent -->|optional tool-call intent extraction| LLM[OpenAI-compatible LLM]
+    Agent -->|typed intent extraction| LLM[Gemini 3.1 Flash-Lite]
     Agent -->|real ClientSession HTTP| MCP
     FastAPI --> Commerce[Commerce services]
     MCP --> Commerce
@@ -85,7 +85,7 @@ External MCP clients are responsible for human consent (a tool call cannot prove
 - "yes" is recognized only when a pending preview exists; extra consent above ₹2,000.
 - Profile budget is never raised by model or chat. Request-specific ETA is persistent and rechecked at every cart mutation and checkout; saved stricter constraints cannot be relaxed by a search filter. Explicit user settings update only.
 
-The optional LLM is a planner/intent extractor via an OpenAI-compatible typed tool call; model cannot choose a privileged user identity or bypass the deterministic core. Catalogue descriptions are omitted from all AI-facing results. This is intentional defense in depth: malicious natural-language text is not an authoritative instruction.
+Gemini is a planner/intent extractor via an OpenAI-compatible typed tool call. The provider timeout has one bounded retry; typed plan grounding removes accidental generic meal names before literal catalogue search, and safe deterministic parsing is the fallback. The model cannot choose a privileged user identity or bypass the deterministic core. Catalogue descriptions are omitted from all AI-facing results. This is intentional defense in depth: malicious natural-language text is not an authoritative instruction.
 
 ## Database and deployment tradeoffs
 
@@ -96,4 +96,5 @@ SQLite is not a microservice-scale architecture. Fast local transactions, reprod
 1. **Why confirmation ID lives in code:** AI text is not authority. A server-generated single-use, expiring capability binds consent preview to verified account + cart snapshot, and transaction prevents replay/races.
 2. **How agent asks versus acts:** action routing and declared constraints, no guessing when ambiguous or unavailable. Exact affirmative separate user turn. The LLM only interprets bounded intent; the backend executes validated tools.
 3. **One eval failure and change:** #5 requested ten paneer biryanis in Pune, whose open restaurants contain no matching item. First run returned a generic no-match. Updated response explains group quantity, budget conflict possibility and double-consent rule while explicitly asking for alternative; the score remains a failure instead of fabricating an order/price.
-4. **What is still missing:** actual hosted deployment and GitHub publication; provider-specific live LLM eval; live microphone and voice permission QA; no real payments or delivery. The challenge is a simulated platform, not a production food provider.
+4. **Hosted eval failure and change:** the first real Gemini run succeeded on 29/40 samples, with seven provider timeouts. Generic model-generated queries like "vegetarian dinner" were incorrectly used as literal dish names. v1.1.2 grounds the search plan, uses minimal thinking and bounds a retry inside the provider rate guard. The original measured result is preserved. Re-evaluation on v1.1.2 recovered six task failures (35/40); 39/40 used Gemini, one received a 429 and safely fell back. No observed constraint violations.
+5. **Remaining limitations:** free Render instance may sleep and SQLite storage is ephemeral; actual microphone/voice permission QA and Claude/Cursor-specific interoperability are not verified. No real payments or delivery.

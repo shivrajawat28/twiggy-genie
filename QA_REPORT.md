@@ -1,6 +1,18 @@
-# Twiggy Genie v1.1.1 — QA and release evidence
+# Twiggy Genie — QA and release evidence
 
-**Pre-push release: 26 December 2026 (IST).** Local release decision: PASS. Public submission readiness still depends on the hosted, Docker and live-model checks below. Local evidence recorded before the first source commit was published. Hosted and live-provider results remain separate.
+## v1.1.2 verified release, 26 December 2026 (IST)
+
+Release code commit: [913fad9](https://github.com/shivrajawat28/twiggy-genie/commit/913fad9bb28d41afa71810734f0def57cdde0380). Deployed on Render Free, Singapore; public HTTPS and real bearer-authenticated MCP. [GitHub QA and Docker](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51957460900) passed, including **14/14 release gates**, **43/43 unit tests** and real Chromium desktop/mobile acceptance. Local v1.1.2 reproducible backend run passed 13/13 required gates (browser omitted), 21/21 judge-style harness, 708 MCP calls; 35/40 deterministic task success with no observed violations.
+
+### Hosted model regression and remediation
+
+[First full hosted run](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922735758) used the actual Gemini Flash-Lite model on 33/40 first-turn requests. Seven reported timeout fallbacks. Task success was 29/40, with zero observed constraint violations. The live-only gate failed. The case-level JSON is retained in `hosted-eval-v1.1.1.json`.
+
+A generic request such as "vegetarian dinner without dairy" was incorrectly narrowed to a literal dish name by the model. v1.1.2 introduces structured search-plan grounding and five new mock-provider regressions, plus minimal reasoning and one bounded timeout retry. These changes leave the catalogue, cart invariants and explicit confirmation logic unmodified. [Latest hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51957534495) executed 40/40 samples: **35/40 task success, zero observed constraint violations, 39/40 live Gemini responses, six average tool calls, 4,168.2 ms mean task latency**. Case #30 received provider HTTP 429; deterministic fallback safely completed it. The strict all-live gate therefore correctly failed. All five remaining task failures are supported by original-catalogue availability evidence. The other hosted steps passed: real MCP SDK smoke and **16/16 desktop/mobile Chromium checks** including zero browser JS runtime errors. Reports: `hosted-eval-v1.1.2.json` and `hosted-ui-v1.1.2.json`. Actual billed cost is unknown; 17,575 input and 1,230 output tokens correspond to about $0.006239 at published paid text rates, excluding unreported usage.
+
+## Historical baseline: v1.1.1, before publication
+
+The following local measurements predate the public GitHub/Render deployment. They are retained as historical evidence, not as claims about the latest hosted run.
 
 ## Reproducible results
 
@@ -77,11 +89,11 @@ python scripts/release_qa.py --browser
 
 The real external Inspector CLI smoke was separately executed using a disposable server with `ORDER_STEP_SECONDS=20`. See `scripts/inspector_smoke.py`, which requires the Inspector executable. The standalone static/advisory reports were produced by Bandit and pip-audit; refresh advisories on the publication date.
 
-## Pending for actual submission
+## Remaining submission limitations
 
-1. Verify competition rules, public repository creation date and dataset redistribution terms. Create a new public repository on the chosen publication date (27 December); no remote exists in this release.
-2. Configure an actual model key privately, confirm usage mode is llm, and rerun sample evals with live provider. Offline provider-contract tests use mock responses; deterministic $0 is not an actual model's cost.
-3. Verify Docker build/boot in CI (Docker unavailable on local executor), deploy HTTPS with persistent database, test hosted MCP using the real Inspector and a fresh eval identity. Repeat critical adversarial tests on the hosted service.
+1. Confirm competition rules and dataset redistribution terms before actual submission.
+2. Actual Gemini billed cost is not verified. Use reported token counts and documented rates for an explicitly labeled estimate; fallback may incur unreported provider usage.
+3. Free Render service sleeps and uses ephemeral SQLite. For durable production data, move to a persistent disk or managed database. Hosted official MCP SDK succeeded; Inspector CLI conformance was verified locally. Claude/Cursor-specific interoperability has not been tested.
 4. For voice bonus, manually exercise microphone permissions, recognition and playback on a supported browser.
 5. Hidden judge cases were not supplied and cannot be claimed as passed. No production-scale, distributed load or penetration-test guarantee.
 

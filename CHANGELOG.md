@@ -6,6 +6,7 @@
 - Ground model-only search fields; generic meal labels no longer become literal dish queries. Explicit dish and safety filters stay intact.
 - Pin Gemini 3.1 Flash-Lite as default, request minimal thinking and retry a transient timeout once under the provider rate guard.
 - Five new mock-provider regression tests; preserve original case-level hosted baseline report.
+- Confirmed hosted regression: 35/40 tasks, 39/40 live Gemini, one successful safe HTTP 429 fallback, no observed violations, hosted UI 16/16. GitHub full release QA and Docker passed; strict live-only gate remains failed.
 
 ## 1.1.1 — Gemini / Render submission candidate (26 December 2026)
 
