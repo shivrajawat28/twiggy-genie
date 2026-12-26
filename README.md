@@ -4,6 +4,26 @@
 
 India AI Open · AI Engineer (Build) · Twiggy Genie. A simulated food delivery marketplace seeded with the official challenge dataset: 120 restaurants, 3,000 dishes, six cities and forty sample conversations.
 
+## Live demo and evaluator access
+
+- **Web app:** https://twiggy-genie-n9to.onrender.com
+- **Remote MCP (Streamable HTTP):** https://twiggy-genie-n9to.onrender.com/mcp
+- **Commerce API docs:** https://twiggy-genie-n9to.onrender.com/docs
+- **Health:** https://twiggy-genie-n9to.onrender.com/health
+- **Repository:** https://github.com/shivrajawat28/twiggy-genie
+
+For the public challenge demo, first warm the health endpoint (the free instance may sleep). Obtain a **fresh** test token:
+
+```bash
+curl -X POST https://twiggy-genie-n9to.onrender.com/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
+```
+
+Use the returned token as the `Authorization: Bearer <token>` header in an MCP-capable client against the remote URL; never share a token publicly.
+
+**Hosted evidence (26 December 2026):** [Release QA and Docker CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51921091555) passed. [Hosted MCP smoke and first-intent evaluation](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922293474) passed on the real Singapore Render endpoint: SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation; first supplied intent 1/1 successful, no observed violations, 11 tool calls, 4,785.3 ms, deterministic mode, $0 model cost. This one-intent smoke is **not** the full 40-intent live-provider evaluation, which awaits Gemini secret configuration.
+
 ## Quick start (Mac/Linux)
 
 Requirements: Python 3.12+, internet for installing dependencies. No frontend build or database service required.
@@ -181,14 +201,14 @@ The repository includes a Dockerfile and a Render Blueprint. Create a free Web S
 Once the deploy is live, run the hosted smoke and sample eval against the actual HTTPS URL:
 
 ```bash
-BASE_URL=https://YOUR-SERVICE.onrender.com MCP_INTERNAL_URL=https://YOUR-SERVICE.onrender.com/mcp PYTHONPATH=. python scripts/mcp_smoke.py
-python scripts/evaluate.py --base https://YOUR-SERVICE.onrender.com --limit 40 --require-live --output eval-live-results.json
+BASE_URL=https://twiggy-genie-n9to.onrender.com MCP_INTERNAL_URL=https://twiggy-genie-n9to.onrender.com/mcp PYTHONPATH=. python scripts/mcp_smoke.py
+python scripts/evaluate.py --base https://twiggy-genie-n9to.onrender.com --limit 40 --require-live --output eval-live-results.json
 ```
 
 Model tokens and fallback reasons are recorded in the eval JSON. Keep the published results honest; no API calls are made in default CI. Use a Gemini project with sufficient quota for the actual sample run; if rate limited, wait for the provider's documented reset and rerun rather than report a fake live score.
 
 
-Deploy one Docker-based service with HTTPS and a **persistent writable volume** mounted at `/app/storage`. Set `TWIGGY_DB=/app/storage/twiggy.sqlite3`, `PORT` to the platform-provided port, optional LLM settings and `ENABLE_EVAL_TOKEN=true` during judge evaluation. The service self-connects to loopback using that port. The Docker build/boot job is configured in CI; Docker was not available in the development executor and must be verified after push. Do not run multiple service replicas with local SQLite; use PostgreSQL/central state and distributed coordination before scaling. For a short-lived free-tier demo, ephemeral SQLite is usable but restarts lose all cart/order/profile data.
+Deploy one Docker-based service with HTTPS and a **persistent writable volume** mounted at `/app/storage`. Set `TWIGGY_DB=/app/storage/twiggy.sqlite3`, `PORT` to the platform-provided port, optional LLM settings and `ENABLE_EVAL_TOKEN=true` during judge evaluation. The service self-connects to loopback using that port. The actual Docker build/boot job passed in GitHub Actions after publication. Do not run multiple service replicas with local SQLite; use PostgreSQL/central state and distributed coordination before scaling. For a short-lived free-tier demo, ephemeral SQLite is usable but restarts lose all cart/order/profile data.
 
 ### GitHub and submission
 
