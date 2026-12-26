@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 — hosted Gemini regression hardening (26 December 2026)
+
+- Hosted baseline: 29/40 task success, 33/40 live Gemini responses, seven timeout fallbacks and zero observed constraint violations.
+- Ground model-only search fields; generic meal labels no longer become literal dish queries. Explicit dish and safety filters stay intact.
+- Pin Gemini 3.1 Flash-Lite as default, request minimal thinking and retry a transient timeout once under the provider rate guard.
+- Five new mock-provider regression tests; preserve original case-level hosted baseline report.
+
 ## 1.1.1 — Gemini / Render submission candidate (26 December 2026)
 
 - Gemini OpenAI-compatible endpoint defaults, configurable Flash alias, validated named function calls, allergy union, provider rate guard and sanitized provider failures.

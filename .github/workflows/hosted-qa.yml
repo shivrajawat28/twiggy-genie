@@ -31,6 +31,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt -c constraints.txt
       - name: Validate URL and warm free instance
+        id: health
         run: |
           python - <<'PY'
           import os,time,urllib.parse,httpx
@@ -54,8 +55,23 @@ jobs:
           args=()
           if [ "$REQUIRE_LIVE" = true ]; then args+=(--require-live); fi
           python scripts/evaluate.py --base "$BASE_URL" --limit "$EVAL_LIMIT" --output hosted-eval-results.json "${args[@]}"
+      - name: Install real browser test dependencies
+        id: browser_setup
+        if: ${{ !cancelled() && steps.health.outcome == 'success' }}
+        run: |
+          pip install -r requirements-qa.txt -c constraints.txt
+          playwright install --with-deps chromium
+      - name: Hosted desktop and mobile UI acceptance
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: UI_OUTPUT=hosted-ui python scripts/ui_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hosted-eval-results
           path: hosted-eval-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-ui-results
+          path: hosted-ui/
+          if-no-files-found: ignore

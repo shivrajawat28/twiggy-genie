@@ -22,7 +22,7 @@ curl -X POST https://twiggy-genie-n9to.onrender.com/api/eval/token \
 
 Use the returned token as the `Authorization: Bearer <token>` header in an MCP-capable client against the remote URL; never share a token publicly.
 
-**Hosted evidence (26 December 2026):** [Release QA and Docker CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51921091555) passed. [Hosted MCP smoke and first-intent evaluation](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922293474) passed on the real Singapore Render endpoint: SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation; first supplied intent 1/1 successful, no observed violations, 11 tool calls, 4,785.3 ms, deterministic mode, $0 model cost. This one-intent smoke is **not** the full 40-intent live-provider evaluation, which awaits Gemini secret configuration.
+**Hosted evidence (26 December 2026):** [Release QA and Docker CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51921091555) passed. [Hosted MCP smoke and first-intent evaluation](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922293474) passed on the real Singapore Render endpoint: SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation; first supplied intent 1/1 successful, no observed violations, 11 tool calls, 4,785.3 ms, deterministic mode, $0 model cost. The first full live-provider attempt is available in [hosted evaluation #2](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51922735758) and [case-level report](hosted-eval-v1.1.1.json). All 40 intents executed, 29/40 succeeded, zero observed constraint violations, 33 used Gemini and 7 timed out and used safe deterministic fallback. Strict all-live gate failed. Mean task latency 8,803.9 ms; average 4.62 tool calls; 12,365 input and 1,063 output tokens reported. Estimated paid-tier text equivalent $0.004686 for reported tokens ([Google list prices](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite): $0.25/$1.50 per million input/output tokens); actual billing and timed-out call usage unknown. v1.1.2 fixes generic meal labels being misused as dish queries, adds minimal thinking and a bounded timeout retry. The previous report is retained as baseline evidence.
 
 ## Quick start (Mac/Linux)
 
@@ -61,19 +61,19 @@ A named Docker volume stores the database. In Compose the default database path 
 
 ## Agent / optional LLM
 
-Genie always invokes real Streamable HTTP MCP tools through the official Python MCP client. It uses a deterministic intent parser by default, including multi-turn cart state, budget and dietary parsing, limited English/Hinglish commands, clarification, explicit consent and order tracking. It does not call an LLM when no API key is present. Configure Gemini through its OpenAI-compatible REST endpoint. The model is configurable; use a Flash model supported by your Gemini project:
+Genie always invokes real Streamable HTTP MCP tools through the official Python MCP client. It uses a deterministic intent parser by default, including multi-turn cart state, budget and dietary parsing, limited English/Hinglish commands, clarification, explicit consent and order tracking. It does not call an LLM when no API key is present. Configure Gemini through its OpenAI-compatible REST endpoint. The hosted deployment uses Gemini 3.1 Flash-Lite; other supported models can be configured:
 
 ```bash
 export LLM_API_KEY='your-secret-from-provider'
 export LLM_BASE_URL='https://generativelanguage.googleapis.com/v1beta/openai'
-export LLM_MODEL='gemini-flash-latest'
+export LLM_MODEL='gemini-3.1-flash-lite'
 export LLM_MAX_CALLS_PER_MINUTE='60'
 # optional; provider's actual input/output prices in USD per million tokens
 export LLM_INPUT_USD_PER_MILLION='...'
 export LLM_OUTPUT_USD_PER_MILLION='...'
 ```
 
-The model performs typed tool calling for intent extraction (not arbitrary order placement). Explicit parsed constraints take precedence; the state machine selects MCP actions. Provider failures fall back to the rule-based parser and are identified in usage metadata with sanitized failure categories. A bounded per-process provider call rate reduces quota abuse; enforce Google's own project quotas and budget caps as well. The provider is never given an order token or raw menu prompt-injection text. A configured provider was **not** available in the development session, so live LLM quality/cost are not yet verified. Offline provider-contract tests verify malformed responses, unauthorized actions, explicit constraint precedence and failover; they are not live model results. The model does not receive raw restaurant descriptions, bearer tokens or confirmation tokens. Do not commit .env.
+The model performs typed tool calling for intent extraction (not arbitrary order placement). Gemini 3.1 Flash-Lite uses minimal thinking by default; provider timeouts retry once within the rate guard. Generic meal/diet/cuisine labels are removed from literal dish-name searches. Explicit parsed constraints take precedence; the state machine selects MCP actions. Provider failures fall back to the rule-based parser and are identified in usage metadata with sanitized failure categories. A bounded per-process provider call rate reduces quota abuse; enforce Google's own project quotas and budget caps as well. The provider is never given an order token or raw menu prompt-injection text. The hosted deployment uses a privately configured Gemini secret. The actual hosted evaluation and its limitations are documented below. Offline provider-contract tests verify malformed responses, unauthorized actions, explicit constraint precedence and failover; they are not live model results. The model does not receive raw restaurant descriptions, bearer tokens or confirmation tokens. Do not commit .env.
 
 ### Safety invariants
 
@@ -160,12 +160,12 @@ Forty supplied intents run end-to-end through the HTTP chat, actual MCP transpor
 | Task success | 35/40 (87.5%) |
 | Sample constraint-violation cases | 0/40 |
 | Average tool calls per complete task | 5.88 |
-| Mean wall-clock latency per task (includes API and reply stream) | 296.5 ms |
+| Mean wall-clock latency per task (includes API and reply stream) | 327.7 ms |
 | Total model cost | $0 (deterministic mode; no provider called) |
-| Isolated release gate | 14/14 passing |
-| Unit, regression, invariant and mock-provider tests | 38 passing |
+| Isolated release gate | 13/13 backend passing (v1.1.2); 14/14 with real browser on v1.1.1 |
+| Unit, regression, invariant and mock-provider tests | 43 passing |
 | Real MCP/HTTP QA harness | 21/21 passing (708 MCP calls) |
-| Concurrent independent users | 15/15 success; p95 1,518.2 ms |
+| Concurrent independent users | 15/15 success; p95 1,649.2 ms |
 | Full catalogue protocol verification | 3,000/3,000 dishes |
 | Chromium UI acceptance | 16/16 checks |
 | Official Inspector strict schema and full transaction | passed |
@@ -194,7 +194,7 @@ Real Chromium desktop (1440×900) and mobile (390×844) browser acceptance passe
 
 ### Render free-tier demo
 
-The repository includes a Dockerfile and a Render Blueprint. Create a free Web Service from the public repo, Docker runtime, root directory unchanged, health check `/health`, and set the Gemini secret `LLM_API_KEY` in the Render dashboard. The Docker entrypoint listens on Render's PORT. Select the actual enabled model via `LLM_MODEL`; default `gemini-flash-latest` is a configurable alias. Set `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`. No secret belongs in Git.
+The repository includes a Dockerfile and a Render Blueprint. To recreate the deployed free Web Service from the public repo, Docker runtime, root directory unchanged, health check `/health`, and set the Gemini secret `LLM_API_KEY` in the Render dashboard. The Docker entrypoint listens on Render's PORT. Select the actual enabled model via `LLM_MODEL`; default `gemini-3.1-flash-lite` is configurable. Set `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`. No secret belongs in Git.
 
 **Render free-tier limits:** the service sleeps after 15 idle minutes (cold start can take about one minute), local SQLite is ephemeral and data may be lost on sleep/restart/redeploy, and persistent disks are not supported on free web services. Evaluators should warm `/health`, obtain a fresh eval token, and run a full flow while the service is awake. A paid persistent disk or external PostgreSQL migration is required for durable production data, not offered as a verified feature here.
 
@@ -212,7 +212,7 @@ Deploy one Docker-based service with HTTPS and a **persistent writable volume** 
 
 ### GitHub and submission
 
-Create a **new public** GitHub repository after the challenge unlock (do not reuse an old repo) on the planned submission workflow. Source publication and deployment status are verified separately; the local QA artifacts do not prove hosted behavior. Confirm dataset redistribution is allowed by the challenge rules. The dataset is included for reproducible evaluation. Remove raw CSV/JSON from the public repo and download the official ZIP at setup time if redistribution is prohibited.
+This release has a public GitHub repository created for the challenge. To reproduce from a source archive, create a **new public** GitHub repository after the challenge unlock (do not reuse an old repo). Source publication and deployment status are verified separately; the local QA artifacts do not prove hosted behavior. Confirm dataset redistribution is allowed by the challenge rules. The dataset is included for reproducible evaluation. Remove raw CSV/JSON from the public repo and download the official ZIP at setup time if redistribution is prohibited.
 
 ```bash
 git init
@@ -223,7 +223,7 @@ git branch -M main
 gh repo create twiggy-genie --public --source=. --remote=origin --push
 ```
 
-Deploy the repo using Docker to your platform, set environment secrets privately and run the live MCP smoke test using `BASE_URL` and `MCP_INTERNAL_URL` for your deployed endpoint. Supply the public repo URL, hosted app URL, hosted /mcp endpoint and evaluation instructions. The source package does not by itself claim a successful public deployment.
+Deploy the repo using Docker to your platform, set environment secrets privately and run the live MCP smoke test using `BASE_URL` and `MCP_INTERNAL_URL` for your deployed endpoint. Supply the public repo URL, hosted app URL, hosted /mcp endpoint and evaluation instructions. The Singapore Render deployment and actual hosted smoke results are linked above.
 
 ## Limits / engineering decisions
 

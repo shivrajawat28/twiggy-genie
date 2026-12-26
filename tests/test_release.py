@@ -109,6 +109,37 @@ class ModelContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_ambiguous_model_cannot_cancel(self):
         plan,meta=await self.extract({'action':'cancel'},utterance='something nice')
         self.assertEqual(plan['action'],'clarify')
+    async def test_generic_meal_is_not_a_dish_name(self):
+        for msg,query in (('get me a light Jain lunch','light Jain lunch'),
+                          ('a vegetarian dinner without dairy under 350','vegetarian dinner'),
+                          ('a dessert under 150','dessert')):
+            with self.subTest(msg=msg):
+                plan,meta=await self.extract({'action':'search','query':query,'cuisine':'Indian'},utterance=msg)
+                self.assertNotIn('query',plan)
+                self.assertNotEqual(plan.get('cuisine'),'Indian')
+                self.assertEqual(meta['mode'],'llm')
+    async def test_invented_dish_and_restaurant_are_not_search_filters(self):
+        plan,_=await self.extract({'action':'search','query':'chicken roll','restaurant':'Fake Cafe','cuisine':'Chinese'},utterance='order vegetarian under 300')
+        self.assertNotIn('query',plan);self.assertNotIn('restaurant',plan);self.assertNotIn('cuisine',plan)
+        self.assertEqual(plan['diet'],'veg')
+    async def test_unlisted_but_explicit_dish_remains_searchable(self):
+        plan,_=await self.extract({'action':'search','query':'poha'},utterance='order poha under 300')
+        self.assertEqual(plan['query'],'poha')
+    async def test_model_cannot_turn_vague_request_into_unfiltered_search(self):
+        plan,_=await self.extract({'action':'search','query':'something nice'},utterance='something nice')
+        self.assertEqual(plan['action'],'clarify')
+    async def test_transient_timeout_retried_with_minimal_thinking(self):
+        requests=[]
+        def response(req):
+            requests.append(json.loads(req.content))
+            if len(requests)==1:raise httpx.ReadTimeout('test timeout',request=req)
+            return httpx.Response(200,json={'choices':[{'message':{'tool_calls':[{'function':{'name':agent.INTENT_TOOL,'arguments':'{"action":"search","diet":"veg"}'}}]}}],'usage':{'prompt_tokens':10,'completion_tokens':5}},request=req)
+        fake=httpx.AsyncClient(transport=httpx.MockTransport(response))
+        with patch.dict(os.environ,{'LLM_API_KEY':'mock','LLM_MODEL':'gemini-3.1-flash-lite'}),patch.object(agent.httpx,'AsyncClient',return_value=fake):
+            agent._provider_attempts.clear()
+            plan,meta=await agent.interpret('order vegetarian',{})
+        self.assertEqual(len(requests),2);self.assertEqual(requests[0]['reasoning_effort'],'minimal')
+        self.assertEqual(plan['diet'],'veg');self.assertEqual(meta['mode'],'llm')
     async def test_swap_target_and_ambiguous_confirmation(self):
         p=agent.parse('swap paneer for masala dosa')
         self.assertEqual(p['action'],'swap');self.assertEqual(p['query'],'masala dosa')
