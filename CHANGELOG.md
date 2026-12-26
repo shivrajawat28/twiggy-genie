@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 — strict hosted QA and quota-resilience (26 December 2026)
+
+- Bounded retry for transient transport/provider failures; short HTTP 429 retries respect provider guidance. Long cooldowns suspend further Gemini requests process-wide and use the explicitly labelled safe fallback.
+- Sequential hosted evals and hosted harness chat calls are paced at seven-second start intervals; no change to provider quotas or strict all-live criteria.
+- Added strict eval gate for unexpected task failures and safety, real hosted adversarial harness, and wall-clock confirmation expiry verification. Independent hosted tests run after an eval failure.
+- Five additional unit tests; new hosted evidence pending until this version is deployed and the workflow runs.
+
 ## 1.1.2 — hosted Gemini regression hardening (26 December 2026)
 
 - Hosted baseline: 29/40 task success, 33/40 live Gemini responses, seven timeout fallbacks and zero observed constraint violations.

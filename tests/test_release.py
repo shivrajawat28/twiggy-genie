@@ -84,6 +84,12 @@ class ReleaseInvariants(unittest.TestCase):
                     self.assertEqual(co.view(u).model_dump(),before.model_dump())
                 self.assert_cart(u,p)
 class ModelContractTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        agent._provider_attempts.clear()
+        agent._provider_blocked_until=0.0
+    async def asyncTearDown(self):
+        agent._provider_attempts.clear()
+        agent._provider_blocked_until=0.0
     async def extract(self,content,utterance='order spicy vegetarian under 300',http_error=False):
         fake=httpx.AsyncClient(transport=httpx.MockTransport(lambda req:httpx.Response(503 if http_error else 200,json={'choices':[{'message':{'tool_calls':[{'function':{'name':agent.INTENT_TOOL,'arguments':json.dumps(content)}}]}}],'usage':{'prompt_tokens':10,'completion_tokens':5}},request=req)))
         env={'LLM_API_KEY':'not-a-real-key','LLM_MODEL':'mock','LLM_BASE_URL':'https://mock.example/v1','LLM_INPUT_USD_PER_MILLION':'1','LLM_OUTPUT_USD_PER_MILLION':'2'}
@@ -140,9 +146,60 @@ class ModelContractTests(unittest.IsolatedAsyncioTestCase):
             plan,meta=await agent.interpret('order vegetarian',{})
         self.assertEqual(len(requests),2);self.assertEqual(requests[0]['reasoning_effort'],'minimal')
         self.assertEqual(plan['diet'],'veg');self.assertEqual(meta['mode'],'llm')
+        self.assertEqual(meta['provider_retries'],['timeout']);self.assertEqual(meta['provider_attempts'],2)
+    async def test_rate_limit_short_retry_returns_actual_model(self):
+        attempts=[]
+        def response(req):
+            attempts.append(req)
+            if len(attempts)==1:return httpx.Response(429,headers={'Retry-After':'0'},json={'error':{'message':'quota'}},request=req)
+            return httpx.Response(200,json={'choices':[{'message':{'tool_calls':[{'function':{'name':agent.INTENT_TOOL,'arguments':'{"action":"search","diet":"jain"}'}}]}}]},request=req)
+        fake=httpx.AsyncClient(transport=httpx.MockTransport(response))
+        with patch.dict(os.environ,{'LLM_API_KEY':'mock','LLM_MODEL':'mock'}),patch.object(agent.httpx,'AsyncClient',return_value=fake):
+            plan,meta=await agent.interpret('Jain food without peanuts',{})
+        self.assertEqual(len(attempts),2);self.assertEqual(meta['mode'],'llm')
+        self.assertEqual(meta['provider_retries'],['http_429']);self.assertEqual(meta['provider_attempts'],2)
+        self.assertEqual(plan['diet'],'jain');self.assertIn('peanut',plan['exclude_allergens'])
+    async def test_long_rate_limit_opens_cooldown_without_retry(self):
+        requests=[]
+        def response(req):
+            requests.append(req)
+            return httpx.Response(429,headers={'Retry-After':'60'},request=req)
+        # Two separate clients, same process-local protection.
+        with patch.dict(os.environ,{'LLM_API_KEY':'mock','LLM_MODEL':'mock'}):
+            for reason in ('http_429','provider_cooldown'):
+                fake=httpx.AsyncClient(transport=httpx.MockTransport(response))
+                with patch.object(agent.httpx,'AsyncClient',return_value=fake):
+                    plan,meta=await agent.interpret('vegetarian food no peanuts',{})
+                self.assertEqual(meta['mode'],'deterministic_fallback');self.assertEqual(meta['provider_error'],reason)
+                self.assertEqual(plan['diet'],'veg');self.assertIn('peanut',plan['exclude_allergens'])
+        self.assertEqual(len(requests),1)
+    async def test_auth_failure_never_retried(self):
+        calls=[]
+        def response(req):
+            calls.append(req);return httpx.Response(401,request=req)
+        fake=httpx.AsyncClient(transport=httpx.MockTransport(response))
+        with patch.dict(os.environ,{'LLM_API_KEY':'mock'}),patch.object(agent.httpx,'AsyncClient',return_value=fake):
+            _,meta=await agent.interpret('vegetarian food',{})
+        self.assertEqual(len(calls),1);self.assertEqual(meta['provider_error'],'http_401')
+    def test_retry_delay_structured_google_info(self):
+        r=httpx.Response(429,json={'error':{'details':[{'retryDelay':'12.5s'}]}})
+        self.assertEqual(agent.retry_delay(r),12.5)
+        self.assertEqual(agent.retry_delay(httpx.Response(429,headers={'Retry-After':'bogus'})),6)
     async def test_swap_target_and_ambiguous_confirmation(self):
         p=agent.parse('swap paneer for masala dosa')
         self.assertEqual(p['action'],'swap');self.assertEqual(p['query'],'masala dosa')
         self.assertNotIn(agent.precise_consent('yes?'),agent.YES)
         self.assertNotIn(agent.precise_consent('yes but do not order'),agent.YES)
+class EvalGateTests(unittest.TestCase):
+    def test_gate_does_not_hide_failures_or_fallback(self):
+        from scripts.evaluate import gate_errors
+        cases=[{'success':True,'mode':'llm','violations':[]},{'success':False,'mode':'llm','violations':[],'availability_note':'No open matching restaurant'}]
+        report={'cases':cases,'metrics':{'intents':2,'live_llm_cases':2,'constraint_violation_cases':0}}
+        self.assertEqual(gate_errors(report,2,True),[])
+        cases[1]['availability_note']=None
+        self.assertIn('unexpected_task_failure',gate_errors(report,2,True))
+        cases[1]['availability_note']='No open matching restaurant';cases[0]['mode']='deterministic_fallback'
+        self.assertIn('provider_not_live',gate_errors(report,2,True))
+        cases[1]['violations']=['allergen']
+        self.assertIn('constraint_violation',gate_errors(report,2,True))
 if __name__=='__main__':unittest.main()

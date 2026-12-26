@@ -1,8 +1,9 @@
 """Genie: constrained intent extraction + deterministic transactional state machine.
 All catalogue and commerce operations go through the remote MCP client.
 """
-import json,re,os,httpx,time
+import asyncio,json,re,os,httpx,time,math
 from collections import deque
+from email.utils import parsedate_to_datetime
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Literal
 from .client import session,decode
@@ -120,18 +121,43 @@ def ground_plan(data,fallback,text):
 # A process-local quota guard protects a public demo's provider key. It is not a
 # distributed limiter; the provider's own quotas remain the final limit.
 _provider_attempts=deque()
+_provider_blocked_until=0.0
 GEMINI_BASE_URL='https://generativelanguage.googleapis.com/v1beta/openai'
 INTENT_TOOL='interpret_food_intent'
 
 def provider_slot():
     now=time.monotonic()
+    if now<_provider_blocked_until:return False
     while _provider_attempts and now-_provider_attempts[0]>=60:
         _provider_attempts.popleft()
     if len(_provider_attempts)>=max(1,int(os.getenv('LLM_MAX_CALLS_PER_MINUTE','60'))):return False
     _provider_attempts.append(now)
     return True
 
-def provider_meta(mode,model=None,usage=None,error=None):
+def retry_delay(response):
+    """Honor a provider's Retry-After or Google RetryInfo, without logging bodies."""
+    raw=response.headers.get('Retry-After')
+    delay=None
+    if raw:
+        try:delay=float(raw)
+        except ValueError:
+            try:delay=parsedate_to_datetime(raw).timestamp()-time.time()
+            except (ValueError,TypeError,OverflowError):pass
+    if delay is None:
+        try:
+            for d in response.json().get('error',{}).get('details',[]):
+                value=d.get('retryDelay','')
+                if isinstance(value,str) and re.fullmatch(r'\d+(?:\.\d+)?s',value):
+                    delay=float(value[:-1]);break
+        except (ValueError,TypeError,AttributeError):pass
+    if delay is None or not math.isfinite(delay):delay=6
+    return max(.05,min(86400,delay))
+
+def provider_cooldown(delay):
+    global _provider_blocked_until
+    _provider_blocked_until=max(_provider_blocked_until,time.monotonic()+delay)
+
+def provider_meta(mode,model=None,usage=None,error=None,attempts=0,retries=None):
     usage=usage or {}
     inp=usage.get('prompt_tokens',0);out=usage.get('completion_tokens',0)
     rates=(os.getenv('LLM_INPUT_USD_PER_MILLION'),os.getenv('LLM_OUTPUT_USD_PER_MILLION'))
@@ -140,14 +166,16 @@ def provider_meta(mode,model=None,usage=None,error=None):
     if usage and all(v is not None and v!='' for v in rates):
         try:cost=(inp*float(rates[0])+out*float(rates[1]))/1e6
         except (TypeError,ValueError):pass
-    return {'mode':mode,'model':model,'input_tokens':inp,'output_tokens':out,'cost_usd':cost,**({'provider_error':error} if error else {})}
+    return {'mode':mode,'model':model,'input_tokens':inp,'output_tokens':out,'cost_usd':cost,
+            'provider_attempts':attempts,'provider_retries':retries or [],
+            **({'provider_error':error} if error else {})}
 
 async def interpret(text,context):
     fallback=parse(text)
     key=os.getenv('LLM_API_KEY','').strip()
     if not key:return fallback,provider_meta('deterministic')
     model=os.getenv('LLM_MODEL','gemini-3.1-flash-lite')
-    usage={}
+    usage={};attempts=0;retries=[]
     # LLM only extracts intent; does not receive raw catalogue, token or address.
     prompt=(
         'Extract the food-order intent using the named function. Support English, Hindi and Hinglish. '
@@ -172,21 +200,42 @@ async def interpret(text,context):
         timeout=max(5,min(30,float(os.getenv('LLM_TIMEOUT_SECONDS','15'))))
         async with httpx.AsyncClient(timeout=httpx.Timeout(timeout,connect=min(8,timeout))) as h:
             for attempt in range(2):
-                if not provider_slot():return fallback,provider_meta('deterministic_fallback',model,error='local_rate_limit')
+                if not provider_slot():
+                    reason='provider_cooldown' if time.monotonic()<_provider_blocked_until else 'local_rate_limit'
+                    return fallback,provider_meta('deterministic_fallback',model,error=reason,attempts=attempts,retries=retries)
+                attempts+=1
                 try:
                     res=await h.post(
                         os.getenv('LLM_BASE_URL',GEMINI_BASE_URL).rstrip('/')+'/chat/completions',
                         headers={'Authorization':'Bearer '+key},json=payload)
+                    if res.status_code==429:
+                        delay=retry_delay(res);provider_cooldown(delay)
+                        # Avoid a retry storm and long blocking in a chat request.
+                        # A long provider cooldown deliberately uses safe fallback.
+                        if attempt==0 and delay<=8:
+                            retries.append('http_429')
+                            await asyncio.sleep(delay+.05)
+                            continue
+                    elif res.status_code in (408,500,502,503,504) and attempt==0:
+                        retries.append('http_'+str(res.status_code))
+                        await asyncio.sleep(.5)
+                        continue
                     res.raise_for_status();j=res.json();break
                 except httpx.TimeoutException:
                     if attempt:raise
+                    retries.append('timeout')
+                    await asyncio.sleep(.25)
+                except httpx.TransportError:
+                    if attempt:raise
+                    retries.append('transport')
+                    await asyncio.sleep(.25)
         usage=j.get('usage') or {}
         calls=j['choices'][0]['message']['tool_calls']
         if len(calls)!=1 or calls[0]['function'].get('name')!=INTENT_TOOL:
             raise ValueError('Unexpected function call')
         data=Intent.model_validate(json.loads(calls[0]['function']['arguments'])).model_dump(exclude_none=True)
         data=ground_plan(data,fallback,text)
-        return data,provider_meta('llm',j.get('model') or model,usage)
+        return data,provider_meta('llm',j.get('model') or model,usage,attempts=attempts,retries=retries)
     except httpx.HTTPStatusError as exc:
         reason='http_'+str(exc.response.status_code)
     except httpx.TimeoutException:
@@ -196,7 +245,7 @@ async def interpret(text,context):
     except Exception:
         reason='invalid_provider_response'
     # Do not print provider bodies/headers, which may contain confidential material.
-    return fallback,provider_meta('deterministic_fallback',model,usage,error=reason)
+    return fallback,provider_meta('deterministic_fallback',model,usage,error=reason,attempts=attempts,retries=retries)
 
 async def run_agent(user,token,text,emit):
     s=state(user); p=get_profile(user); t=clean(text); count=0; usage={'mode':'deterministic','input_tokens':0,'output_tokens':0,'cost_usd':0}

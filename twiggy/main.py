@@ -18,7 +18,8 @@ mcp_app=mcp.streamable_http_app()
 async def lifespan(app):
     init()
     async with mcp.session_manager.run():yield
-app=FastAPI(title='Twiggy Commerce & Genie',version='1.1.1',lifespan=lifespan)
+VERSION=(ROOT/'VERSION').read_text().strip()
+app=FastAPI(title='Twiggy Commerce & Genie',version=VERSION,lifespan=lifespan)
 @app.exception_handler(CommerceError)
 async def errors(request,exc):
     return JSONResponse({'error':exc.code,'detail':str(exc)},status_code=exc.status)
@@ -58,7 +59,7 @@ async def mcp_security(request,call_next):
     return response
 def user(authorization:str|None=Header(default=None)):return authenticate(authorization)
 @app.get('/health')
-def health():return {'status':'ok'}
+def health():return {'status':'ok','version':VERSION}
 @app.post('/api/eval/token')
 def eval_token(p:Profile):
     if os.getenv('ENABLE_EVAL_TOKEN','true').lower()!='true':raise CommerceError('DISABLED','Evaluation access disabled',403)

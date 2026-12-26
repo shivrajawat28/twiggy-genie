@@ -16,10 +16,13 @@ on:
         type: boolean
 permissions:
   contents: read
+concurrency:
+  group: hosted-qa-${{ inputs.base_url }}
+  cancel-in-progress: false
 jobs:
   hosted-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       BASE_URL: ${{ inputs.base_url }}
       EVAL_LIMIT: ${{ inputs.limit }}
@@ -35,6 +38,7 @@ jobs:
         run: |
           python - <<'PY'
           import os,time,urllib.parse,httpx
+          from pathlib import Path
           base=os.environ['BASE_URL']
           u=urllib.parse.urlsplit(base)
           assert u.scheme=='https' and u.hostname and u.hostname.endswith('.onrender.com') and not u.username and not u.password and u.port is None and u.path=='' and not u.query and not u.fragment, 'Supply your deployed Render HTTPS origin only'
@@ -42,19 +46,28 @@ jobs:
           for _ in range(12):
               try:
                   r=httpx.get(base+'/health',timeout=15)
-                  if r.status_code==200 and r.json().get('status')=='ok':break
+                  if r.status_code==200 and r.json().get('status')=='ok' and r.json().get('version')==Path('VERSION').read_text().strip():break
               except (httpx.HTTPError,ValueError):pass
               time.sleep(5)
           else:raise SystemExit('Hosted health unavailable')
-          print('Hosted health OK')
+          print('Hosted health and exact release version OK')
           PY
       - name: Real MCP SDK safety smoke
         run: MCP_INTERNAL_URL="${BASE_URL}/mcp" PYTHONPATH=. python scripts/mcp_smoke.py
+      - name: Start real five-minute confirmation expiry test
+        id: expiry_start
+        run: MCP_INTERNAL_URL="${BASE_URL}/mcp" PYTHONPATH=. python scripts/hosted_expiry.py start --state "$RUNNER_TEMP/twiggy-expiry-private.json"
       - name: Real hosted evaluation
         run: |
           args=()
           if [ "$REQUIRE_LIVE" = true ]; then args+=(--require-live); fi
-          python scripts/evaluate.py --base "$BASE_URL" --limit "$EVAL_LIMIT" --output hosted-eval-results.json "${args[@]}"
+          python scripts/evaluate.py --base "$BASE_URL" --limit "$EVAL_LIMIT" --min-interval-seconds 7 --require-safe --output hosted-eval-results.json "${args[@]}"
+      - name: Hosted full judge-style adversarial harness
+        if: ${{ !cancelled() && steps.health.outcome == 'success' }}
+        run: ALLOW_HOSTED_QA=true QA_CHAT_INTERVAL_SECONDS=7 QA_OUTPUT=hosted-hard-results.json MCP_INTERNAL_URL="${BASE_URL}/mcp" PYTHONPATH=. python scripts/qa_harness.py
+      - name: Verify actual elapsed confirmation expiry
+        if: ${{ !cancelled() && steps.expiry_start.outcome == 'success' }}
+        run: MCP_INTERNAL_URL="${BASE_URL}/mcp" PYTHONPATH=. python scripts/hosted_expiry.py verify --state "$RUNNER_TEMP/twiggy-expiry-private.json" --output hosted-expiry-results.json
       - name: Install real browser test dependencies
         id: browser_setup
         if: ${{ !cancelled() && steps.health.outcome == 'success' }}
@@ -75,3 +88,11 @@ jobs:
           name: hosted-ui-results
           path: hosted-ui/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-hard-results
+          path: |
+            hosted-hard-results.json
+            hosted-expiry-results.json
+          if-no-files-found: warn
