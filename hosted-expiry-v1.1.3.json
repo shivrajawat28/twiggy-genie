@@ -1,0 +1,7 @@
+{
+  "expired_confirmation_rejected": true,
+  "cart_preserved": true,
+  "fresh_confirmation_succeeded": true,
+  "exactly_one_order": true,
+  "natural_expiry": true
+}

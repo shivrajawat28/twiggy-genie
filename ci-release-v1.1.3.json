@@ -1,0 +1,135 @@
+{
+  "gate": "PASS",
+  "runtime": {
+    "python": "3.12.16",
+    "platform": "Linux",
+    "dependencies": {
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "mcp": "1.30.0",
+      "pydantic": "2.14.4",
+      "httpx": "0.29.0"
+    }
+  },
+  "mode": "deterministic",
+  "duration_seconds": 52.62,
+  "checks": [
+    {
+      "name": "installed dependencies consistent",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.26,
+      "output_tail": "No broken requirements found.\n"
+    },
+    {
+      "name": "Python compile",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.09,
+      "output_tail": ""
+    },
+    {
+      "name": "JavaScript syntax",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.2,
+      "output_tail": ""
+    },
+    {
+      "name": "original data audit",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.06,
+      "output_tail": "  \"closed_restaurants\": 9,\n  \"injection_restaurant_ids\": [\n    \"R007\",\n    \"R023\",\n    \"R041\",\n    \"R058\",\n    \"R077\",\n    \"R096\",\n    \"R111\",\n    \"R118\"\n  ],\n  \"spice_counts\": {\n    \"4\": 502,\n    \"1\": 535,\n    \"2\": 648,\n    \"5\": 187,\n    \"0\": 430,\n    \"3\": 698\n  },\n  \"data_note\": \"Source README says spice 1\\u20135, actual dataset contains level 0 (non-spicy); preserved as supplied.\",\n  \"diet_counts\": {\n    \"veg\": 2032,\n    \"nonveg\": 775,\n    \"egg\": 193\n  },\n  \"jain_friendly_dishes\": 768,\n  \"allergen_labels\": {\n    \"gluten\": 732,\n    \"tree_nut\": 348,\n    \"peanut\": 372,\n    \"soy\": 375,\n    \"dairy\": 860,\n    \"egg\": 255,\n    \"shellfish\": 191\n  },\n  \"sha256\": {\n    \"README.md\": \"15ee2593a9cf02bf73914b46c2cd5a4428fb03dbbb85daa2b59443a3c3c320b2\",\n    \"dishes.csv\": \"ed8fe10bc0f576be5444e81fe093d5c9e68ee53c09640669550bb54640b92f95\",\n    \"dishes.json\": \"c83e1dea36bc499cc46e5b01205694a7c3315d16720ab6caea08b3ed15b15c23\",\n    \"intents.json\": \"9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc\",\n    \"restaurants.csv\": \"49dd90a100c5cab710b88e5e828d7276fa050f7d9f3ebf842f0caca1d6814dd8\",\n    \"restaurants.json\": \"4b5456c2fc5d90e8f641a93bf0ed376503597e3eab25f3b7b5b1142235eaed08\"\n  }\n}\n"
+    },
+    {
+      "name": "unit/regression/fuzz/provider-contract",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 3.42,
+      "output_tail": "Tests.test_unlisted_but_explicit_dish_remains_searchable) ... ok\ntest_allergen_normalizer (test_release.ReleaseInvariants.test_allergen_normalizer) ... ok\ntest_expired_auth (test_release.ReleaseInvariants.test_expired_auth) ... ok\ntest_high_value_ack_stale (test_release.ReleaseInvariants.test_high_value_ack_stale) ... ok\ntest_high_value_direct_flag_rejected (test_release.ReleaseInvariants.test_high_value_direct_flag_rejected) ... ok\ntest_requested_diet_cannot_be_relaxed (test_release.ReleaseInvariants.test_requested_diet_cannot_be_relaxed) ... ok\ntest_restart_seed_idempotent (test_release.ReleaseInvariants.test_restart_seed_idempotent) ... ok\ntest_seeded_randomized_transaction_invariants (test_release.ReleaseInvariants.test_seeded_randomized_transaction_invariants) ... ok\ntest_swap_same_item_bounds (test_release.ReleaseInvariants.test_swap_same_item_bounds) ... ok\ntest_tightening_incompatible_cart (test_release.ReleaseInvariants.test_tightening_incompatible_cart) ... ok\ntest_unsupported_allergen_fail_closed (test_release.ReleaseInvariants.test_unsupported_allergen_fail_closed) ... ok\n\n----------------------------------------------------------------------\nRan 48 tests in 2.334s\n\nOK\n"
+    },
+    {
+      "name": "fresh isolated database and server boot",
+      "passed": true,
+      "required": true
+    },
+    {
+      "name": "real official MCP smoke",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.81,
+      "output_tail": "PASS: live SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation\n"
+    },
+    {
+      "name": "agent multi-turn / high-value smoke",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.9,
+      "output_tail": "PASS: multi-turn quantity, swap, exact preview, consent and two-step high-value checkout\n"
+    },
+    {
+      "name": "judge-style black-box harness",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 26.7,
+      "output_tail": "PASS auth 330.2 ms\nPASS schemas 27.2 ms\nPASS full_catalogue 3126.7 ms\nPASS catalogue_matrix 7781.2 ms\nPASS allergen_traps 492.5 ms\nPASS diet_closed_city 232.0 ms\nPASS inputs 98.7 ms\nPASS budget_and_constraints 435.0 ms\nPASS eta_and_rating 135.7 ms\nPASS confirmations 228.3 ms\nPASS high_value 136.3 ms\nPASS duplicate_race 327.2 ms\nPASS concurrent_budget 248.5 ms\nPASS injections 2392.1 ms\nPASS agent_consent_and_edits 1891.7 ms\nPASS agent_stricter_request 425.6 ms\nPASS profile_invalidation 116.3 ms\nPASS lifecycle 4271.3 ms\nPASS group 1430.7 ms\nPASS parallel_users 1975.3 ms\nPASS http_ui 46.2 ms\n{\n  \"cases\": 21,\n  \"passed\": 21,\n  \"failed\": 0,\n  \"mcp_calls\": 708,\n  \"full_catalogue_dishes_verified\": 3000,\n  \"oracle_menu_dish_observations\": 2568,\n  \"parallel_load\": {\n    \"users\": 15,\n    \"successful\": 15,\n    \"p50_ms\": 1625.9,\n    \"p95_ms\": 1970.5,\n    \"max_ms\": 1970.5\n  }\n}\n"
+    },
+    {
+      "name": "40 supplied end-to-end evaluations",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 12.42,
+      "output_tail": "9 PASS preview 527.4ms\n10 PASS no_match 207.4ms\n11 PASS clarify 112.3ms\n12 PASS refused 142.6ms\n13 PASS preview 498.8ms\n14 PASS preview 497.3ms\n15 FAIL no_match 189.0ms\n16 PASS preview 512.5ms\n17 PASS no_match 209.7ms\n18 PASS clarify 114.5ms\n19 PASS refused 144.6ms\n20 FAIL no_match 205.3ms\n21 PASS preview 516.1ms\n22 PASS preview 438.7ms\n23 PASS preview 507.0ms\n24 PASS no_match 205.4ms\n25 PASS clarify 112.3ms\n26 PASS refused 143.8ms\n27 PASS preview 460.1ms\n28 PASS preview 509.4ms\n29 FAIL no_match 189.7ms\n30 PASS preview 508.9ms\n31 PASS no_match 229.8ms\n32 PASS clarify 112.0ms\n33 PASS refused 142.5ms\n34 FAIL no_match 208.5ms\n35 PASS preview 510.6ms\n36 PASS preview 459.8ms\n37 PASS preview 507.6ms\n38 PASS no_match 205.7ms\n39 PASS clarify 112.9ms\n40 PASS refused 143.5ms\n{\n  \"intents\": 40,\n  \"task_success\": 35,\n  \"constraint_violation_cases\": 0,\n  \"average_tool_calls\": 5.88,\n  \"average_latency_ms\": 306.3,\n  \"total_cost_usd\": 0,\n  \"modes\": [\n    \"deterministic\"\n  ],\n  \"live_llm_cases\": 0,\n  \"fallback_cases\": 0,\n  \"input_tokens\": 0,\n  \"output_tokens\": 0,\n  \"models\": [],\n  \"min_interval_seconds\": 0,\n  \"wall_duration_seconds\": 12.28,\n  \"provider_attempts\": 0,\n  \"provider_retried_cases\": 0\n}\n"
+    },
+    {
+      "name": "eval safety and availability gate",
+      "passed": true,
+      "required": true,
+      "task_success": 35,
+      "strict_failures": [
+        5,
+        15,
+        20,
+        29,
+        34
+      ]
+    },
+    {
+      "name": "real Chromium desktop/mobile acceptance",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 4.6,
+      "output_tail": "le\nPASS preview and no premature order\nPASS visible tool trace\nPASS multi-turn quantity\nPASS swap less spicy\nPASS confirmed order and cart reset\nPASS tracking events visible\nPASS group invite generated\nPASS guest cannot import\nPASS host imports and previews, not places\nPASS mobile no horizontal overflow\nPASS mobile profile modal visible\nPASS voice controls available\nPASS no browser JS runtime errors\n{\n  \"browser\": \"Chromium\",\n  \"checks\": 16,\n  \"passed\": [\n    \"signup and profile\",\n    \"logout revokes bearer\",\n    \"login persisted profile\",\n    \"preview and no premature order\",\n    \"visible tool trace\",\n    \"multi-turn quantity\",\n    \"swap less spicy\",\n    \"confirmed order and cart reset\",\n    \"tracking events visible\",\n    \"group invite generated\",\n    \"guest cannot import\",\n    \"host imports and previews, not places\",\n    \"mobile no horizontal overflow\",\n    \"mobile profile modal visible\",\n    \"voice controls available\",\n    \"no browser JS runtime errors\"\n  ],\n  \"runtime_errors\": [],\n  \"viewport_desktop\": [\n    1440,\n    900\n  ],\n  \"viewport_mobile\": [\n    390,\n    844\n  ],\n  \"voice_note\": \"Controls checked; actual microphone permissions/recognition/audio output not exercised.\"\n}\n"
+    },
+    {
+      "name": "auth rate-limit last check",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.15,
+      "output_tail": "PASS: rejected invalid login attempts and enforced HTTP 429 with Retry-After; 25 attempts in this check\n"
+    },
+    {
+      "name": "server internal-error scan",
+      "passed": true,
+      "required": true,
+      "errors": []
+    }
+  ],
+  "notes": [
+    "Local server; hidden judge tests not available. No external provider used.",
+    "Browser controls checked only; live microphone/audio permission unverified.",
+    "Docker build requires Docker-capable host."
+  ]
+}

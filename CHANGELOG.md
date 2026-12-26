@@ -5,7 +5,7 @@
 - Bounded retry for transient transport/provider failures; short HTTP 429 retries respect provider guidance. Long cooldowns suspend further Gemini requests process-wide and use the explicitly labelled safe fallback.
 - Sequential hosted evals and hosted harness chat calls are paced at seven-second start intervals; no change to provider quotas or strict all-live criteria.
 - Added strict eval gate for unexpected task failures and safety, real hosted adversarial harness, and wall-clock confirmation expiry verification. Independent hosted tests run after an eval failure.
-- Five additional unit tests; new hosted evidence pending until this version is deployed and the workflow runs.
+- Five additional unit tests; verified 48/48 unit, 14/14 CI release gates and Docker boot. Strict hosted evaluation passed: 40/40 live Gemini, 35/40 task success, 0 violations and 0 fallbacks, two recovered retries. Hosted hard harness passed 21/21 (708 MCP calls) and actual five-minute expiry passed; hosted Chromium 16/16 with no JS runtime errors. All hosted workflow steps succeeded.
 
 ## 1.1.2 — hosted Gemini regression hardening (26 December 2026)
 
