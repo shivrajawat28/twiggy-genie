@@ -1,0 +1,61 @@
+name: Hosted MCP and Gemini QA
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Actual deployed HTTPS Render URL (without trailing slash)"
+        type: string
+        required: true
+      limit:
+        description: "Number of official intents to evaluate (1-40)"
+        default: "40"
+        type: string
+      require_live:
+        description: "Fail if any first-turn intent is not live LLM"
+        default: true
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  hosted-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: ${{ inputs.base_url }}
+      EVAL_LIMIT: ${{ inputs.limit }}
+      REQUIRE_LIVE: ${{ inputs.require_live }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -c constraints.txt
+      - name: Validate URL and warm free instance
+        run: |
+          python - <<'PY'
+          import os,time,urllib.parse,httpx
+          base=os.environ['BASE_URL']
+          u=urllib.parse.urlsplit(base)
+          assert u.scheme=='https' and u.hostname and u.hostname.endswith('.onrender.com') and not u.username and not u.password and u.port is None and u.path=='' and not u.query and not u.fragment, 'Supply your deployed Render HTTPS origin only'
+          assert 1<=int(os.environ['EVAL_LIMIT'])<=40
+          for _ in range(12):
+              try:
+                  r=httpx.get(base+'/health',timeout=15)
+                  if r.status_code==200 and r.json().get('status')=='ok':break
+              except (httpx.HTTPError,ValueError):pass
+              time.sleep(5)
+          else:raise SystemExit('Hosted health unavailable')
+          print('Hosted health OK')
+          PY
+      - name: Real MCP SDK safety smoke
+        run: MCP_INTERNAL_URL="${BASE_URL}/mcp" PYTHONPATH=. python scripts/mcp_smoke.py
+      - name: Real hosted evaluation
+        run: |
+          args=()
+          if [ "$REQUIRE_LIVE" = true ]; then args+=(--require-live); fi
+          python scripts/evaluate.py --base "$BASE_URL" --limit "$EVAL_LIMIT" --output hosted-eval-results.json "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-eval-results
+          path: hosted-eval-results.json
