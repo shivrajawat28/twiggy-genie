@@ -1,0 +1,58 @@
+{
+  "inspector_version": "2.20.0",
+  "strict_schema_check": "passed",
+  "tools_discovered": 13,
+  "checks": [
+    "tools/list strict",
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order"
+  ],
+  "read_only_load": {
+    "tool": "search_restaurants",
+    "concurrency": 8,
+    "requestLimit": 60,
+    "requests": 60,
+    "ok": 60,
+    "toolErrors": 0,
+    "errors": 0,
+    "errorRate": 0,
+    "elapsedMs": 1485.78,
+    "throughput": 40.38,
+    "okThroughput": 40.38,
+    "latencyMs": {
+      "min": 91.92,
+      "mean": 193.08,
+      "p50": 177.74,
+      "p90": 262.73,
+      "p95": 271.39,
+      "p99": 288.23,
+      "p999": 288.23,
+      "max": 288.23
+    },
+    "errorLatencyMs": null,
+    "errorMessages": [],
+    "toolErrorMessages": [],
+    "connections": {
+      "requested": 8,
+      "opened": 8,
+      "failed": 0,
+      "connectMs": {
+        "min": 53.68,
+        "mean": 72.12,
+        "p50": 77.45,
+        "p90": 77.52,
+        "p95": 77.52,
+        "p99": 77.52,
+        "p999": 77.52,
+        "max": 77.52
+      },
+      "errorMessages": []
+    }
+  }
+}

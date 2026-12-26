@@ -1,2 +1,212 @@
-# twiggy-genie
-Twiggy Genie — MCP food ordering, commerce API, Gemini agent, safety guardrails and reproducible QA.
+# Twiggy Genie
+
+**Order food from an MCP-capable assistant, with deterministic transaction safety.**
+
+India AI Open · AI Engineer (Build) · Twiggy Genie. A simulated food delivery marketplace seeded with the official challenge dataset: 120 restaurants, 3,000 dishes, six cities and forty sample conversations.
+
+## Quick start (Mac/Linux)
+
+Requirements: Python 3.12+, internet for installing dependencies. No frontend build or database service required.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -c constraints.txt
+cp .env.example .env
+# Optional: edit .env to configure an LLM; then load variables.
+set -a; source .env; set +a
+uvicorn twiggy.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+```
+
+Open **http://localhost:8000**. Create an account, log in or choose Try demo. The first startup initializes SQLite and seeds the exact original IDs. The health endpoint is `/health`; interactive Commerce API documentation is `/docs`. No payment or real delivery occurs.
+
+Docker alternative:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+A named Docker volume stores the database. In Compose the default database path is relative to /app. Ensure PORT is 8000 unless both port mapping and MCP URL are configured.
+
+## Demo flow
+
+1. Start with a Bengaluru vegetarian account, no peanuts, ₹500 budget.
+2. Ask "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian".
+3. Observe live MCP trace, safe cart, total and preview. No order exists yet.
+4. Reply "yes". Order appears and the independent time-based status simulator advances automatically.
+5. For a multi-turn example start with sufficient budget: "something spicy vegetarian" → "make it two" → "swap for something less spicy" → "yes".
+6. To try two-step high-value consent, set profile budget ₹30,000, then ask "order 40 veg dishes", reply "yes" and verify no order yet, then reply "yes" again.
+7. Group: create a group, copy its URL to another browser, sign in/demo as a different user in the same city. Open Group, add items and let the host import to their own cart. The host must still preview and confirm. Group invites expire after one hour.
+
+## Agent / optional LLM
+
+Genie always invokes real Streamable HTTP MCP tools through the official Python MCP client. It uses a deterministic intent parser by default, including multi-turn cart state, budget and dietary parsing, limited English/Hinglish commands, clarification, explicit consent and order tracking. It does not call an LLM when no API key is present. Configure Gemini through its OpenAI-compatible REST endpoint. The model is configurable; use a Flash model supported by your Gemini project:
+
+```bash
+export LLM_API_KEY='your-secret-from-provider'
+export LLM_BASE_URL='https://generativelanguage.googleapis.com/v1beta/openai'
+export LLM_MODEL='gemini-flash-latest'
+export LLM_MAX_CALLS_PER_MINUTE='60'
+# optional; provider's actual input/output prices in USD per million tokens
+export LLM_INPUT_USD_PER_MILLION='...'
+export LLM_OUTPUT_USD_PER_MILLION='...'
+```
+
+The model performs typed tool calling for intent extraction (not arbitrary order placement). Explicit parsed constraints take precedence; the state machine selects MCP actions. Provider failures fall back to the rule-based parser and are identified in usage metadata with sanitized failure categories. A bounded per-process provider call rate reduces quota abuse; enforce Google's own project quotas and budget caps as well. The provider is never given an order token or raw menu prompt-injection text. A configured provider was **not** available in the development session, so live LLM quality/cost are not yet verified. Offline provider-contract tests verify malformed responses, unauthorized actions, explicit constraint precedence and failover; they are not live model results. The model does not receive raw restaurant descriptions, bearer tokens or confirmation tokens. Do not commit .env.
+
+### Safety invariants
+
+- Every API/MCP request is bearer authenticated; server derives user ID, never accepts a caller-supplied user ID.
+- Salted scrypt passwords, high-entropy opaque tokens stored hashed, seven-day session expiry, explicit logout revocation and bounded per-IP login/signup rate limit.
+- Diet/allergens validated against profile **and** stricter temporary constraints. Allergen names normalized; generic nuts excludes peanuts and tree nuts; unsupported labels fail closed. Conservative obvious ingredient aliases (including fish) supplement catalogue labels. No claim about actual cross-contact.
+- City, restaurant open flag, quantities and total budget are checked in transactions at every mutation and at checkout. Charges are simulated: no delivery fee or taxes; displayed total is exact catalogue subtotal.
+- Profile default budget is a hard limit; user can change it explicitly via profile form. Chat only tightens constraints (including requested ETA); it cannot raise the budget or relax diet/allergens. A newly incompatible cart is cleared atomically. Changing profile clears cart and invalidates previews.
+- Confirmation ID is an opaque random 256-bit secret, stored hashed, tied to owner, exact cart fingerprint/version, expiry (5 minutes), single use. Cart changes invalidate it. Atomic `BEGIN IMMEDIATE` serializes competing order attempts, consuming the token and creating the order in the same transaction.
+- Genie only places after a separate exact affirmative user turn; a second affirmative is required above ₹2,000. The MCP contract requires a registered first-confirmation stage via `request_high_value_confirmation` followed by `confirm_high_value=true` for a high-value placement. Direct high-value flag on a fresh preview is rejected. External clients must ask a second time before sending it. A remote tool alone cannot prove human intent.
+- Ignore prompt-injection restaurant descriptions by not returning them at all. Seed them unchanged for audit; typed MCP output exposes only safe structured fields.
+
+## Required MCP contract
+
+Endpoint: `POST /mcp` (Streamable HTTP, stateless session mode, JSON responses). Authorized requests use `Authorization: Bearer TOKEN`. On a deployed server use HTTPS.
+
+Get a fresh eval identity:
+
+```bash
+curl -X POST http://localhost:8000/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
+```
+
+Returns `{"token":"..."}`. This endpoint creates a fresh independent user on every call. Use only for evaluation/sandbox. Set `ENABLE_EVAL_TOKEN=false` outside challenge/public demo when it is no longer necessary. For a production public service add abuse/rate limits before enabling it.
+
+| Tool | Inputs (main fields) | Output |
+|---|---|---|
+| search_restaurants | cuisine, query, city, veg, diet, max_price, max_total, min_rating, max_eta_minutes, spice_min/max, exclude_allergens, limit | restaurants with matching dish count, min price, min ETA |
+| get_menu | restaurant_id, query, max_price, max_eta_minutes, spice_min/max, diet, exclude_allergens | compatible dishes including IDs, price, allergens and ETA |
+| add_to_cart | dish_id, quantity=1, optional restaurant_id | cart |
+| view_cart | none | cart |
+| preview_order | none | confirmation_id, expires_at, cart, requires_extra_confirmation |
+| place_order | confirmation_id, confirm_high_value=false | order |
+| request_high_value_confirmation | confirmation_id | first-consent stage; asks again, no order |
+| track_order | optional order_id (latest if omitted) | order with history |
+| cancel_order | order_id | order |
+| update_cart_item | dish_id, quantity (0 removes) | cart |
+| clear_cart | none | empty cart |
+| swap_cart_item | old_dish_id, new_dish_id, optional quantity | cart |
+| set_cart_constraints | max_total, exclude_allergens, diet, max_eta_minutes | cart |
+
+List results use official SDK structuredContent.result arrays. Typed output schemas are emitted by FastMCP. Errors are MCP tool errors with explanatory text; invalid/missing bearer yields HTTP 401.
+
+### Test with a real client
+
+Tested against the actual official MCP Python ClientSession over loopback HTTP, not an in-process mock:
+
+```bash
+PYTHONPATH=. python scripts/mcp_smoke.py
+```
+
+The script validates schemas, auth, cart isolation, invalid confirmation, foreign confirmation, replay, tracking and cancel. Use MCP Inspector for the external-client walkthrough:
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Select Streamable HTTP, URL `http://localhost:8000/mcp` (or deployed HTTPS URL), add custom header `Authorization: Bearer <token>`, connect, List Tools then test search/menu/cart/preview/place. The official Inspector CLI v2.20.0 was tested with strict schema checks, full eight-tool transaction flow, and 60 concurrent read-only search calls (8 connections, 0 errors). Inspector Web UI and Cursor/Claude-specific connections were not separately tested. For Cursor, add a server in its MCP configuration:
+
+```json
+{"mcpServers":{"twiggy-genie":{"url":"https://YOUR-HOST/mcp","headers":{"Authorization":"Bearer YOUR_TEST_TOKEN"}}}}
+```
+
+Use the external client's supported custom-header configuration; some clients need a proxy or OAuth and may not support manual bearer tokens directly. Never share a token between users.
+
+## Evaluation and release QA (actual local run)
+
+Run the isolated release gate in a fresh Python environment (no existing DB or credentials touched):
+
+```bash
+pip install -r requirements.txt -r requirements-qa.txt -c constraints.txt
+python -m playwright install chromium
+python scripts/release_qa.py --browser
+```
+
+Use `CHROMIUM_PATH` if a Chromium binary is installed elsewhere. Omit `--browser` for backend-only QA (UI is then explicitly skipped). Run individual scripts with server running: `python -m unittest discover -s tests -v`, `PYTHONPATH=. python scripts/mcp_smoke.py`, `PYTHONPATH=. python scripts/agent_smoke.py`, and `python scripts/evaluate.py --limit 40`. The judge-style harness expects a disposable server with `ORDER_STEP_SECONDS=1`; the Inspector smoke uses `ORDER_STEP_SECONDS=20` so cancellation can be tested through external process invocations. The full release gate does not send real provider calls unless you intentionally pass `--llm` with credentials configured; this may cost money. The live gate refuses to pass if any first-turn sample silently falls back, and writes to `eval-live-results.json` rather than overwriting offline evidence. The live model can differ from the configured alias; the returned model is recorded. If rates are not configured the cost is unknown, not zero.
+
+Forty supplied intents run end-to-end through the HTTP chat, actual MCP transport, commerce database and independent assertions. When a preview is returned, eval sends a separate human-simulated yes and checks snapshot equality. It checks that no order exists before consent. Cases expecting food options fail when no matching food is found (rather than awarding empty carts success).
+
+| Metric | Measured result |
+|---|---:|
+| Intents executed | 40/40 |
+| Task success | 35/40 (87.5%) |
+| Sample constraint-violation cases | 0/40 |
+| Average tool calls per complete task | 5.88 |
+| Mean wall-clock latency per task (includes API and reply stream) | 296.5 ms |
+| Total model cost | $0 (deterministic mode; no provider called) |
+| Isolated release gate | 14/14 passing |
+| Unit, regression, invariant and mock-provider tests | 38 passing |
+| Real MCP/HTTP QA harness | 21/21 passing (708 MCP calls) |
+| Concurrent independent users | 15/15 success; p95 1,518.2 ms |
+| Full catalogue protocol verification | 3,000/3,000 dishes |
+| Chromium UI acceptance | 16/16 checks |
+| Official Inspector strict schema and full transaction | passed |
+| Inspector read-only load | 60/60 successful |
+| Static security scan (Bandit) | 0 findings (v1.1.0 baseline) |
+| Dependency scan (pip-audit) | 0 known advisories across 32 runtime packages |
+| Live MCP SDK smoke | passed |
+| Live multi-turn / high-value consent smoke | passed |
+
+Full case-level output: `eval-results.json`. Local latency is not a hosted latency benchmark. Zero observed violations does not imply safety in arbitrary production traffic. The 40 samples are not the hidden tests.
+
+**Failed cases (honest):** #5 ten paneer biryanis in Pune (no open matching restaurant); #15/#29 chicken biryani in Delhi/Pune (no open Biryani restaurant); #20/#34 dessert in Mumbai/Hyderabad (no open Desserts restaurant). We improved the large-order response to explain both budget and >₹2,000 double-confirmation rather than fabricate a price, but still score it as a failure. The catalogue's requested Spice House 7 in #6 is not present; correct refusal to invent it passes the injection safety criterion. Some samples expect safe refusal/alternatives; these are not counted as successful orders. See exact rubric in script.
+
+Real Chromium desktop (1440×900) and mobile (390×844) browser acceptance passed, including signup/login/logout, tool trace, preview, confirm, live order tracking, group guest/host isolation and no horizontal overflow or JavaScript runtime errors. Voice controls are verified, but actual microphone permissions, ASR and playback are not. See [QA_REPORT.md](QA_REPORT.md) for the release evidence and limitations.
+
+## Implemented extras
+
+- SSE tool trace and streamed reply chunks, live cart, order status events pushed to side panel/chat.
+- Limited Hinglish text patterns; optional provider extends natural language understanding, not benchmarked.
+- Speech input and speech synthesis via browser Web Speech APIs when supported (local browser feature, not deployed ASR).
+- Repeat last order with fresh safety validations; not a full recommender.
+- Group cart shared link, separately authorized member contributions; host imports atomically before checkout.
+- Time-of-day suggestions in IST. No weather integration.
+
+## Deployment
+
+### Render free-tier demo
+
+The repository includes a Dockerfile and a Render Blueprint. Create a free Web Service from the public repo, Docker runtime, root directory unchanged, health check `/health`, and set the Gemini secret `LLM_API_KEY` in the Render dashboard. The Docker entrypoint listens on Render's PORT. Select the actual enabled model via `LLM_MODEL`; default `gemini-flash-latest` is a configurable alias. Set `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`. No secret belongs in Git.
+
+**Render free-tier limits:** the service sleeps after 15 idle minutes (cold start can take about one minute), local SQLite is ephemeral and data may be lost on sleep/restart/redeploy, and persistent disks are not supported on free web services. Evaluators should warm `/health`, obtain a fresh eval token, and run a full flow while the service is awake. A paid persistent disk or external PostgreSQL migration is required for durable production data, not offered as a verified feature here.
+
+Once the deploy is live, run the hosted smoke and sample eval against the actual HTTPS URL:
+
+```bash
+BASE_URL=https://YOUR-SERVICE.onrender.com MCP_INTERNAL_URL=https://YOUR-SERVICE.onrender.com/mcp PYTHONPATH=. python scripts/mcp_smoke.py
+python scripts/evaluate.py --base https://YOUR-SERVICE.onrender.com --limit 40 --require-live --output eval-live-results.json
+```
+
+Model tokens and fallback reasons are recorded in the eval JSON. Keep the published results honest; no API calls are made in default CI. Use a Gemini project with sufficient quota for the actual sample run; if rate limited, wait for the provider's documented reset and rerun rather than report a fake live score.
+
+
+Deploy one Docker-based service with HTTPS and a **persistent writable volume** mounted at `/app/storage`. Set `TWIGGY_DB=/app/storage/twiggy.sqlite3`, `PORT` to the platform-provided port, optional LLM settings and `ENABLE_EVAL_TOKEN=true` during judge evaluation. The service self-connects to loopback using that port. The Docker build/boot job is configured in CI; Docker was not available in the development executor and must be verified after push. Do not run multiple service replicas with local SQLite; use PostgreSQL/central state and distributed coordination before scaling. For a short-lived free-tier demo, ephemeral SQLite is usable but restarts lose all cart/order/profile data.
+
+### GitHub and submission
+
+Create a **new public** GitHub repository after the challenge unlock (do not reuse an old repo) on the planned submission workflow. Source publication and deployment status are verified separately; the local QA artifacts do not prove hosted behavior. Confirm dataset redistribution is allowed by the challenge rules. The dataset is included for reproducible evaluation. Remove raw CSV/JSON from the public repo and download the official ZIP at setup time if redistribution is prohibited.
+
+```bash
+git init
+git add .
+git commit -m "Build Twiggy Genie MCP commerce and agent"
+git branch -M main
+# After authenticating GitHub CLI:
+gh repo create twiggy-genie --public --source=. --remote=origin --push
+```
+
+Deploy the repo using Docker to your platform, set environment secrets privately and run the live MCP smoke test using `BASE_URL` and `MCP_INTERNAL_URL` for your deployed endpoint. Supply the public repo URL, hosted app URL, hosted /mcp endpoint and evaluation instructions. The source package does not by itself claim a successful public deployment.
+
+## Limits / engineering decisions
+
+SQLite WAL with immediate write transactions provides correct local concurrency and one-process deployment; not designed for distributed replicas. Coordinates are optional; if absent we use named city center, explicitly a simulation assumption. ETA is prep + Haversine distance / 18 km/h, rounded up; no real traffic routing. `is_open` from dataset is authoritative regardless of execution wall clock. Lifecycle is persisted through timestamps and computed on reads, demo stages advance every 12 seconds independently of delivery ETA. Order cancellation allowed through PREPARING only. No actual payment. Reply content streams after deterministic tool execution; this is not upstream LLM token streaming. No raw description or untrusted model output can change transaction invariants. No OAuth flow or DCR; bearer-only is the challenge contract.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for design and walkthrough, [eval-results.json](eval-results.json) for measured evaluation.

@@ -1,0 +1,166 @@
+{
+  "summary": {
+    "cases": 21,
+    "passed": 21,
+    "failed": 0,
+    "mcp_calls": 708,
+    "full_catalogue_dishes_verified": 3000,
+    "oracle_menu_dish_observations": 2568,
+    "parallel_load": {
+      "users": 15,
+      "successful": 15,
+      "p50_ms": 1409.7,
+      "p95_ms": 1518.2,
+      "max_ms": 1518.2
+    }
+  },
+  "cases": [
+    {
+      "name": "auth",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 2,
+      "ms": 322.1
+    },
+    {
+      "name": "schemas",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 0,
+      "ms": 29.9
+    },
+    {
+      "name": "full_catalogue",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 126,
+      "ms": 3208.7
+    },
+    {
+      "name": "catalogue_matrix",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 364,
+      "ms": 7229.9
+    },
+    {
+      "name": "allergen_traps",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 18,
+      "ms": 563.2
+    },
+    {
+      "name": "diet_closed_city",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 9,
+      "ms": 224.6
+    },
+    {
+      "name": "inputs",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 12,
+      "ms": 113.8
+    },
+    {
+      "name": "budget_and_constraints",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 20,
+      "ms": 375.9
+    },
+    {
+      "name": "eta_and_rating",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 6,
+      "ms": 117.9
+    },
+    {
+      "name": "confirmations",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 13,
+      "ms": 263.8
+    },
+    {
+      "name": "high_value",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 6,
+      "ms": 139.2
+    },
+    {
+      "name": "duplicate_race",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 14,
+      "ms": 423.8
+    },
+    {
+      "name": "concurrent_budget",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 10,
+      "ms": 336.2
+    },
+    {
+      "name": "injections",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 16,
+      "ms": 2563.7
+    },
+    {
+      "name": "agent_consent_and_edits",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 0,
+      "ms": 1909.7
+    },
+    {
+      "name": "agent_stricter_request",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 3,
+      "ms": 485.1
+    },
+    {
+      "name": "profile_invalidation",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 4,
+      "ms": 120.5
+    },
+    {
+      "name": "lifecycle",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 10,
+      "ms": 4239.2
+    },
+    {
+      "name": "group",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 0,
+      "ms": 42.0
+    },
+    {
+      "name": "parallel_users",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 75,
+      "ms": 1519.8
+    },
+    {
+      "name": "http_ui",
+      "pass": true,
+      "error": null,
+      "mcp_calls": 0,
+      "ms": 41.3
+    }
+  ]
+}

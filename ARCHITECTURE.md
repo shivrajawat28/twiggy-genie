@@ -1,0 +1,99 @@
+# Twiggy Genie — architecture & walkthrough
+
+## System diagram
+
+```mermaid
+flowchart LR
+    Browser[Genie Web UI] -->|Auth + SSE chat| FastAPI
+    External[Cursor / MCP Inspector] -->|Bearer /mcp| MCP[Official FastMCP server]
+    FastAPI --> Agent[Genie intent + workflow]
+    Agent -->|optional tool-call intent extraction| LLM[OpenAI-compatible LLM]
+    Agent -->|real ClientSession HTTP| MCP
+    FastAPI --> Commerce[Commerce services]
+    MCP --> Commerce
+    Commerce --> DB[(SQLite WAL)]
+    Commerce --> Simulator[Timestamp status simulator]
+    Browser -->|SSE live tracking| FastAPI
+```
+
+FastAPI and FastMCP share one process/port and storage; they are logically separate layers. MCP server never trusts the caller to supply user identity. Browser talks to HTTP REST for authentication and cart display; all Genie ordering actions go through the actual MCP transport.
+
+## Module guide
+
+| Module | Responsibility |
+|---|---|
+| twiggy/models.py | Pydantic typed profile, menu, cart, preview, order models |
+| twiggy/db.py | schema migration/seed, transactions, credential hashing, session and chat state |
+| twiggy/commerce.py | exact filters, constraints, atomic mutation, confirmation, order simulator |
+| twiggy/mcp_server.py | official MCP SDK tool definitions, typed schemas |
+| twiggy/client.py | asynchronous official HTTP MCP client |
+| twiggy/agent.py | optional LLM structured intent + deterministic router, consent state |
+| twiggy/groups.py | invite-scoped group order suggestions and owner-only import |
+| twiggy/main.py | REST, middleware, chat stream, static web app, live order events |
+| static/ | responsive HTML, CSS and vanilla JavaScript; no frontend build |
+| scripts/ | measured eval, real MCP smoke, multi-turn smoke and optional browser QA |
+| tests/ | safety, auth, isolation, transaction and simulation unit tests |
+
+## Data model
+
+```mermaid
+erDiagram
+ USERS ||--o{ TOKENS : owns
+ USERS ||--o{ CART_ITEMS : owns
+ USERS ||--o{ CONFIRMATIONS : previews
+ USERS ||--o{ ORDERS : owns
+ USERS ||--o| CHAT_STATE : stores
+ USERS ||--o| CART_CONSTRAINTS : applies
+ RESTAURANTS ||--o{ DISHES : serves
+ DISHES ||--o{ CART_ITEMS : selected
+ USERS ||--o{ GROUP_ORDERS : hosts
+ GROUP_ORDERS ||--o{ GROUP_ITEMS : contains
+ USERS ||--o{ GROUP_ITEMS : contributes
+```
+
+Stable restaurant/dish identifiers use the supplied dataset. Raw records stored as JSON with indexed restaurant city and dish restaurant_id; app exposes validated typed projections. Orders store immutable price/item/address snapshot. User profile stored as validated JSON. All bearer and invite secrets stored hashed (except temporary chat pending confirmation, held only in private database session state). Group members cannot access personal carts or orders. No shared account token.
+
+## Confirmation state machine
+
+```mermaid
+stateDiagram-v2
+ [*] --> Explore
+ Explore --> Cart: matching dish and valid constraints
+ Cart --> Preview: preview_order
+ Preview --> Cart: change quantity or swap
+ Preview --> Explore: decline / clear
+ Preview --> Placed: separate yes; valid token and total <= 2000
+ Preview --> ExtraConsent: separate yes; server registers high-value stage
+ ExtraConsent --> Placed: second yes; token still valid
+ Preview --> Rejected: expired stale foreign or replayed token
+ ExtraConsent --> Rejected: expired stale foreign or replayed token
+ Placed --> [*]
+```
+
+Confirmation: generate opaque random token in server; persist SHA-256 digest, user ID, cart version, serialized cart SHA-256, expiry and consumed bit. Begin immediate write transaction; validate token, current cart, profile/diet/allergen, budget and availability, extra confirmation (server-recorded first-stage acknowledgement, then explicit second flag); insert exact order snapshot, consume confirmation, reset cart and increment version atomically. No client-side mutation can bypass server revalidation. Two concurrent requests get serialized; only one can consume a token. A cart version change after preview invalidates even otherwise correctly formed token.
+
+External MCP clients are responsible for human consent (a tool call cannot prove human confirmation). Genie additionally gates placement in application state; an LLM never gets a direct opportunity to place an order. In production, a separate human-controlled signed confirmation channel would further strengthen this limitation.
+
+## Agent ask vs act
+
+- Explicit narrow constraints → search accessible restaurants → inspect typed menus → rank matching dishes → validated mutation → preview → wait.
+- Ambiguous request (e.g. something nice) or missing context (make it two on empty cart) → ask one targeted question.
+- Unavailable requested dish → report no match, ask before substitution.
+- Allergens/diet conflict → refuse that dish; do not silently relax safety.
+- User provides one-shot tighter restrictions → persist via MCP cart-constraints tool; profile remains authoritative.
+- Change quantity or swap → invalidate prior preview, atomically update cart, show new preview.
+- "yes" is recognized only when a pending preview exists; extra consent above ₹2,000.
+- Profile budget is never raised by model or chat. Request-specific ETA is persistent and rechecked at every cart mutation and checkout; saved stricter constraints cannot be relaxed by a search filter. Explicit user settings update only.
+
+The optional LLM is a planner/intent extractor via an OpenAI-compatible typed tool call; model cannot choose a privileged user identity or bypass the deterministic core. Catalogue descriptions are omitted from all AI-facing results. This is intentional defense in depth: malicious natural-language text is not an authoritative instruction.
+
+## Database and deployment tradeoffs
+
+SQLite is not a microservice-scale architecture. Fast local transactions, reproducibility, zero cloud setup and five-day challenge deadline drove this choice. Single instance with persistent disk recommended. Next iteration: Postgres with row locks and normalized records, shared session state, token revocation, rate limiting and centralized traces. Do not add replicas with independent databases. Disk backups and TLS at reverse proxy needed in production. Data comes from official challenge dataset; confirm distribution terms.
+
+## Walkthrough talking points
+
+1. **Why confirmation ID lives in code:** AI text is not authority. A server-generated single-use, expiring capability binds consent preview to verified account + cart snapshot, and transaction prevents replay/races.
+2. **How agent asks versus acts:** action routing and declared constraints, no guessing when ambiguous or unavailable. Exact affirmative separate user turn. The LLM only interprets bounded intent; the backend executes validated tools.
+3. **One eval failure and change:** #5 requested ten paneer biryanis in Pune, whose open restaurants contain no matching item. First run returned a generic no-match. Updated response explains group quantity, budget conflict possibility and double-consent rule while explicitly asking for alternative; the score remains a failure instead of fabricating an order/price.
+4. **What is still missing:** actual hosted deployment and GitHub publication; provider-specific live LLM eval; live microphone and voice permission QA; no real payments or delivery. The challenge is a simulated platform, not a production food provider.

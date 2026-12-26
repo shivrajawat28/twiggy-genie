@@ -1,0 +1,88 @@
+# Twiggy Genie v1.1.1 — QA and release evidence
+
+**Pre-push release: 26 December 2026 (IST).** Local release decision: PASS. Public submission readiness still depends on the hosted, Docker and live-model checks below. Local evidence recorded before the first source commit was published. Hosted and live-provider results remain separate.
+
+## Reproducible results
+
+All figures are measured on a local isolated Python environment with real loopback HTTP and a fresh temporary database. The 14-check release gate completed in 51.47 seconds; no external LLM provider was configured.
+
+| Layer | Actual result | Evidence |
+|---|---|---|
+| Clean dependency environment | pip check passed; startup/compile/JS syntax passed | release-results.json |
+| Release gate | 14/14 passed | release-results.json |
+| Unit, regression, seeded invariant, mock provider | 38/38; includes 240 seeded random transaction operations | tests/, release-results.json |
+| Judge-style independent black-box harness | 21/21; 708 MCP calls | qa-results.json |
+| Dataset oracle | 120 restaurants, 3,000 dishes, 40 intents; 3,120 JSON/CSV records matched | data-audit.json |
+| Full-catalogue MCP verification | 3,000/3,000 dishes; six-city/four-diet matrix with 2,568 filtered observations | qa-results.json |
+| Independent concurrent-user transactions | 15/15 successes; local p50 1,409.7 ms, p95 1,518.2 ms | qa-results.json |
+| Duplicate checkout race | 12 simultaneous submissions, exactly one order succeeds | qa-results.json; scripts/qa_harness.py |
+| Official MCP Inspector CLI 2.20.0 | Strict schema validation, all eight required tools; 13 tools discovered | inspector-results.json |
+| Inspector read-only search load | 60/60 requests, eight connections, zero request/tool errors; p95 271.39 ms; 40.38 req/s | inspector-results.json |
+| Real Chromium acceptance | 16/16; desktop 1440x900, mobile 390x844; zero JS runtime errors | ui-results.json |
+| Static code scan | Bandit 0 findings (v1.1.0 baseline) | bandit-results.json |
+| Runtime dependency advisory scan | pip-audit 32 packages, 0 known advisories | pip-audit-results.json |
+| Supplied end-to-end samples | 35/40 successful (87.5%), 0/40 observed constraint violations, mean 5.88 tool calls, mean 296.5 ms, $0 model cost in deterministic mode | eval-results.json |
+
+The tests overlap; do not add their counts into a fabricated unique-test total. Latencies are local measurements, not a hosted SLA or a maximum capacity claim. A scan with no findings is not proof of vulnerability-free software.
+
+## Requirement coverage
+
+| Brief | Verified evidence | Remaining limitation |
+|---|---|---|
+| M1 profile / auth | Signup, login, token expiry/revocation, user isolation, profile change invalidation, rate limiting, desktop UI | In-memory login throttling is per-process, not a distributed production limiter |
+| M2 commerce | Full catalogue oracle; cuisine/diet/price/rating/spice/ETA filters, closed/cross-city denial; persistent cart and lifecycle plus cancellation and SSE | Simulated fees, travel and delivery; SQLite single instance |
+| M3 remote MCP | Official SDK and Inspector CLI real Streamable HTTP with bearer; strict input/output schemas; preview expiry, cross-user token, mutation invalidation, replay and concurrent redemption | Hosted HTTPS URL and client-specific Claude/Cursor transport not verified |
+| M4 Genie | Separate consent, no pre-consent order, quantity/swap, clarification, confirmation state, live trace | Default parser covers bounded intent patterns; actual LLM quality/latency remains unmeasured |
+| M5 guardrails | Direct adversarial access, dietary/allergen aliasing, unknown allergens fail closed, budgets, injected descriptions, first-stage high-value consent | No guarantee for real kitchen cross-contact or unseen ingredients; stored metadata is the basis for safety |
+| M6 evals | Full 40-intent run, constraint checks, actual tool counts, latency, cost, independently derived availability notes | Five task failures retained in strict score, not erased |
+| G1–G3 | SSE trace, repeat-order memory, tracking; browser acceptance | Streaming is reply chunks, not upstream token streaming |
+| Bonus | Group order isolation/import and time-of-day suggestions; speech controls and limited Hinglish | Live voice capture/playback untested, broad Hinglish not benchmarked, no weather integration |
+
+## Adversarial harness and release gates
+
+The black-box harness reads the original catalogue independently, rather than relying on commerce filtering helpers to calculate its expected results. It talks to the running MCP/HTTP server. It verifies auth/schema errors, all menu records, a 24-combination catalogue matrix, dietary/allergen traps, malformed inputs, budget and ETA constraints, confirmation expiry/replay/ownership, high-value stages, duplicate ordering, concurrent budget mutations, eight injection restaurants, multi-turn consent and edits, stricter user requests, profile invalidation, lifecycle, group membership and 15 parallel user sessions.
+
+Release QA also compiles Python, checks JavaScript syntax, verifies dependency consistency, initializes an isolated server/DB, runs unit/regression/mock-provider tests, SDK and agent smoke flows, the complete black-box harness and supplied evals, real Chromium checks, authentication throttling and server-log internal error scan. Failed gates return nonzero. Browser testing is mandatory for a full release claim.
+
+## Strict sample failures
+
+| Sample ID | Request | Source-data evidence |
+|---|---|---|
+| 5 | Ten paneer biryanis for the office, Pune | No open matching Biryani restaurant; also subject to available budget and high-value consent |
+| 15 | Chicken biryani for two, Delhi | No open Biryani restaurant |
+| 20 | Dessert under ₹150, Mumbai | No open restaurant of Desserts cuisine |
+| 29 | Chicken biryani for two, Pune | No open Biryani restaurant |
+| 34 | Dessert under ₹150, Hyderabad | No open restaurant of Desserts cuisine |
+
+The agent refuses to invent a matching menu/price and asks whether alternatives are acceptable. Under the evaluator's strict requested-food rubric these are still failures. The release safety gate permits these specific failures only when supported by catalogue-based availability evidence; it does not inflate the 87.5% task success score. Sample 6 mentions a restaurant that does not exist, so it safely refuses rather than hallucinating a restaurant; eight genuine injected restaurant descriptions are verified separately. Source data is preserved, including 430 dishes of spice level 0 (the original README describes only levels 1–5).
+
+## What QA changed
+
+- Added persisted request ETA and stricter diet/allergen/budget constraints, validated again at mutation and checkout. Conservative aliases and fail-closed unknown allergy labels prevent unsafe suggestions.
+- Added a server-side high-value acknowledgment stage: a client cannot simply set true on a fresh confirmation to bypass the first stage. Previews expire, are owner/cart-bound and single-use.
+- Fixed overly permissive quantity/swap and consent parsing; explicit user constraints override optional model extraction. Limited menu retrieval to five candidates; local mean tool count improved from 8.82 to 5.88.
+- Hardened auth logout, bounded per-IP login rate limits, CSP, validation responses, and eliminated the static scan's flagged SQL concatenation with literal parameterized queries.
+- Fixed Chromium test instrumentation to work with the existing CSP without weakening the policy. Verified responsive UI, trace and cart behavior.
+- Added pinned dependencies and an isolated release script, Docker CI build/boot workflow and a release checklist.
+
+## Re-run before/past push
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-qa.txt -c constraints.txt
+python -m playwright install chromium
+python scripts/release_qa.py --browser
+```
+
+The real external Inspector CLI smoke was separately executed using a disposable server with `ORDER_STEP_SECONDS=20`. See `scripts/inspector_smoke.py`, which requires the Inspector executable. The standalone static/advisory reports were produced by Bandit and pip-audit; refresh advisories on the publication date.
+
+## Pending for actual submission
+
+1. Verify competition rules, public repository creation date and dataset redistribution terms. Create a new public repository on the chosen publication date (27 December); no remote exists in this release.
+2. Configure an actual model key privately, confirm usage mode is llm, and rerun sample evals with live provider. Offline provider-contract tests use mock responses; deterministic $0 is not an actual model's cost.
+3. Verify Docker build/boot in CI (Docker unavailable on local executor), deploy HTTPS with persistent database, test hosted MCP using the real Inspector and a fresh eval identity. Repeat critical adversarial tests on the hosted service.
+4. For voice bonus, manually exercise microphone permissions, recognition and playback on a supported browser.
+5. Hidden judge cases were not supplied and cannot be claimed as passed. No production-scale, distributed load or penetration-test guarantee.
+
+Follow RELEASE_CHECKLIST.md for the exact pre-push and deployment workflow.

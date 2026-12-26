@@ -1,0 +1,38 @@
+name: Release QA
+on: [push, pull_request]
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt -r requirements-qa.txt -c constraints.txt
+      - run: playwright install --with-deps chromium
+      - name: Full release gate (fresh database, MCP, evals, browser)
+        run: python scripts/release_qa.py --browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-reports
+          path: |
+            release-results.json
+            qa-results.json
+            eval-results.json
+            data-audit.json
+            ui-results.json
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker build and clean container boot
+        run: |
+          docker build -t twiggy-genie:qa .
+          docker run -d --rm --name twiggy-qa -p 8000:8000 twiggy-genie:qa
+          trap 'docker logs twiggy-qa; docker stop twiggy-qa || true' EXIT
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:8000/health
+          curl -fs -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' http://127.0.0.1:8000/api/eval/token
