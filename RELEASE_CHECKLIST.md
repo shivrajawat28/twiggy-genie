@@ -20,13 +20,19 @@ The source is already public and the v1.1.3 code is deployed. Submission to the 
 
 ## Submission day
 
-- [ ] Check competition rules for AI-assistance disclosures and permission to redistribute the official catalogue.
+- [x] Reviewed public competition rules: solo challenge, AI tools allowed with honest explanation; fresh repo and live link required. Latest organizer reminder confirms 27 Dec 11:59 PM IST.
+- [ ] Confirm permissions to redistribute the original catalogue (dataset README has no explicit redistribution licence).
+- [x] Submission-day hosted workflow #5: all steps succeeded, including strict fresh Gemini (4/4), 21/21 full remote hard harness, natural expiry and 16/16 Chromium; [evidence](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52073119878).
+- [x] Post-QA public health 200 / v1.1.3 and no observed error-level Render logs in the QA window.
+- [x] Evaluator quick links and evidence indexed in [SUBMISSION.md](SUBMISSION.md).
+- [ ] Keep hosted link available through 31 January, as required by public competition rules; free-tier sleep and ephemeral storage still apply.
 - [ ] Warm the service by opening https://twiggy-genie-n9to.onrender.com/health and wait for `status: ok` and version `1.1.3`.
 - [ ] Open the app in a fresh private window and try the demo with vegetarian diet, peanut allergy, Bengaluru, budget ₹500.
 - [ ] Send: "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian". Inspect tool trace and cart preview before confirming.
 - [ ] Say "yes" only after preview; verify simulated order tracking.
-- [ ] Record a 2–3 minute walkthrough: architecture, why confirmation ID is server-side, ask vs act, actual hosted baseline failure and the fix.
+- [ ] Optional: record a 2–3 minute practice demo: architecture, why confirmation ID is server-side, ask vs act, actual hosted baseline failure and the fix.
 - [ ] If claiming voice bonus, exercise real microphone and speech playback in Chrome. Automated UI checks verify controls, not audio capture/playback.
-- [ ] Submit public repo URL, hosted app URL, remote MCP URL, README, and measured evaluation evidence.
+- [ ] Submit public repo URL and hosted app URL plus the short project description; include MCP/README/eval links where the portal allows.
+- [ ] Complete the actual 20-minute AI walkthrough independently within 48 hours of receiving its link (organizer reminder: link delivered 1–24 hours after submission).
 
 No actual payment, real delivery, or competition submission is performed by the demo. Render Free may spin down and SQLite state may be reset; use a fresh eval user after a restart. Do not submit API keys or bearer tokens.

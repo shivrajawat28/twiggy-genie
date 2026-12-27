@@ -1,5 +1,24 @@
 # Twiggy Genie — QA and release evidence
 
+## Submission-day verification — 27 December 2026 (IST)
+
+The identical v1.1.3 application was redeployed after initial public health requests returned HTTP 502. The logs showed an earlier graceful shutdown, not a demonstrated crash; the precise cause of the initial 502 is not established. No application code, model secret or paid-plan change was made. After deployment, the public health endpoint returned HTTP 200 with version 1.1.3; no error-level runtime log entries were found during the subsequent QA window.
+
+[Hosted workflow #5](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52073119878) completed successfully, with every step green. The four fresh official sample intents supplement the earlier full 40-intent evaluation; they do not replace or inflate it.
+
+| Live check | Result |
+|---|---|
+| Exact release version and warm HTTPS | Passed |
+| Official MCP SDK smoke | Passed |
+| Strict 4-intent Gemini regression | 4/4 tasks, 4/4 real Gemini, 0 observed violations, 0 fallbacks, 0 retries; 6.25 mean tool calls, 3,774.7 ms mean task latency |
+| Model tokens | 1,811 input / 127 output; actual billing unknown |
+| Full remote adversarial harness | 21/21, 708 MCP calls, 3,000 dishes, 2,568 filtered observations |
+| Concurrent user flows | 15/15; p50 12,296.9 ms, p95 13,961 ms (complete order flows, not an SLA) |
+| Actual five-minute confirmation expiry | Expired confirmation rejected, cart preserved, fresh confirmation succeeds, exactly one order |
+| Hosted Chromium | 16/16 desktop/mobile checks, zero JS runtime errors |
+
+Raw workflow results: [fresh eval](evidence/2026-12-27/hosted-eval-results.json), [hard harness](evidence/2026-12-27/hosted-hard-results.json), [natural expiry](evidence/2026-12-27/hosted-expiry-results.json), [browser](evidence/2026-12-27/hosted-ui-results.json). The full 40-intent report below remains the official measured task-success baseline. A free instance may still spin down or lose local state; this test proves the observed release behavior, not guaranteed uptime.
+
 ## v1.1.3 release verification, 26 December 2026 (IST)
 
 [Release commit b197457](https://github.com/shivrajawat28/twiggy-genie/commit/b1974575a053c5e080d192a0f2acabbbb9995a44) is live on Render Free (Singapore). [GitHub Release QA](https://github.com/shivrajawat28/twiggy-genie/actions/runs/51963286384) passed **14/14 required gates**, **48/48 unit tests**, 16/16 real Chromium desktop/mobile checks, and Docker build/boot. Exact CI artifacts: `ci-release-v1.1.3.json`, `ci-ui-v1.1.3.json`. Local independent run passed 13/13 required gates, 21/21 adversarial cases, 708 MCP calls, 3,000 full-catalogue verified dishes and 15/15 parallel users; `release-results.json`, `qa-results.json`. All 40 original intents ran locally: 35/40 task success, 0 observed violations, 5.88 mean tool calls, 306.7 ms mean local task latency, deterministic $0 model cost.
@@ -49,8 +68,8 @@ The tests overlap; do not add their counts into a fabricated unique-test total. 
 |---|---|---|
 | M1 profile / auth | Signup, login, token expiry/revocation, user isolation, profile change invalidation, rate limiting, desktop UI | In-memory login throttling is per-process, not a distributed production limiter |
 | M2 commerce | Full catalogue oracle; cuisine/diet/price/rating/spice/ETA filters, closed/cross-city denial; persistent cart and lifecycle plus cancellation and SSE | Simulated fees, travel and delivery; SQLite single instance |
-| M3 remote MCP | Official SDK and Inspector CLI real Streamable HTTP with bearer; strict input/output schemas; preview expiry, cross-user token, mutation invalidation, replay and concurrent redemption | Hosted HTTPS URL and client-specific Claude/Cursor transport not verified |
-| M4 Genie | Separate consent, no pre-consent order, quantity/swap, clarification, confirmation state, live trace | Default parser covers bounded intent patterns; actual LLM quality/latency remains unmeasured |
+| M3 remote MCP | Official SDK and Inspector CLI real Streamable HTTP with bearer; strict input/output schemas; preview expiry, cross-user token, mutation invalidation, replay and concurrent redemption | Hosted HTTPS SDK verified; Inspector CLI verified locally; client-specific Claude/Cursor transport not verified |
+| M4 Genie | Separate consent, no pre-consent order, quantity/swap, clarification, confirmation state, live trace | Default parser covers bounded intent patterns; hosted Gemini measured on 40 official samples, not arbitrary conversations |
 | M5 guardrails | Direct adversarial access, dietary/allergen aliasing, unknown allergens fail closed, budgets, injected descriptions, first-stage high-value consent | No guarantee for real kitchen cross-contact or unseen ingredients; stored metadata is the basis for safety |
 | M6 evals | Full 40-intent run, constraint checks, actual tool counts, latency, cost, independently derived availability notes | Five task failures retained in strict score, not erased |
 | G1–G3 | SSE trace, repeat-order memory, tracking; browser acceptance | Streaming is reply chunks, not upstream token streaming |
@@ -95,7 +114,7 @@ python scripts/release_qa.py --browser
 
 The real external Inspector CLI smoke was separately executed using a disposable server with `ORDER_STEP_SECONDS=20`. See `scripts/inspector_smoke.py`, which requires the Inspector executable. The standalone static/advisory reports were produced by Bandit and pip-audit; refresh advisories on the publication date.
 
-## Remaining submission limitations
+## Remaining submission limitations (current)
 
 1. Confirm competition rules and dataset redistribution terms before actual submission.
 2. Actual Gemini billed cost is not verified. Use reported token counts and documented rates for an explicitly labeled estimate; fallback may incur unreported provider usage.

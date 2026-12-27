@@ -4,6 +4,21 @@
 
 India AI Open · AI Engineer (Build) · Twiggy Genie. A simulated food delivery marketplace seeded with the official challenge dataset: 120 restaurants, 3,000 dishes, six cities and forty sample conversations.
 
+## Start here — evaluator quick links
+
+| Item | Verified result |
+|---|---|
+| Live release | v1.1.3 · [web app](https://twiggy-genie-n9to.onrender.com) · [health](https://twiggy-genie-n9to.onrender.com/health) |
+| Official 40-intent hosted evaluation (26 Dec) | **35/40 task success (87.5%)**, 40/40 real Gemini, 0 observed constraint violations, 0 fallbacks; 6 mean tool calls, 5.22 s mean latency |
+| Submission-day regression (27 Dec) | **4/4 real Gemini intents**, 0 violations/fallbacks, 6.25 mean tool calls, 3.77 s mean latency |
+| Submission-day remote hard QA | **21/21 passed**, 708 MCP calls, 3,000 dishes, 2,568 filtered observations, 15/15 concurrent users |
+| Confirmation expiry and browser | Actual 5-minute expiry passed; **16/16** real desktop/mobile Chromium checks, zero JS runtime errors |
+| Engineering CI | 14/14 release gates, 48/48 unit tests, Docker build/boot passed (26 Dec) |
+
+[Submission guide](SUBMISSION.md) · [Architecture](ARCHITECTURE.md) · [QA report](QA_REPORT.md) · [Full 40-intent report](hosted-eval-v1.1.3.json) · [27 Dec green hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52073119878).
+
+The four-intent submission-day check supplements, not replaces, the complete 40-intent evaluation. The five unavailable-catalogue tasks are retained as failures. Actual billing is unknown. The deployment is a simulation, not a real restaurant/payment integration; free-tier cold starts and ephemeral storage remain limitations.
+
 ## Live demo and evaluator access
 
 - **Web app:** https://twiggy-genie-n9to.onrender.com
@@ -71,6 +86,10 @@ docker compose up --build
 ```
 
 A named Docker volume stores the database. In Compose the default database path is relative to /app. Ensure PORT is 8000 unless both port mapping and MCP URL are configured.
+
+## AI assistance and ownership
+
+ChatGPT provided substantial AI-assisted implementation, test generation, documentation, debugging and deployment/QA automation for this challenge project. The entrant selected the brief and provider/deployment constraints and authorized the work. The hosted application uses Gemini to interpret intent; deterministic server code owns safety and transaction decisions. No claim is made that the code was all handwritten or that the private judge tests have passed. The entrant is responsible for reviewing the implementation and independently explaining the architecture, failure analysis and guardrails during the walkthrough.
 
 ## Demo flow
 
