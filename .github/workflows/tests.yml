@@ -10,7 +10,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt -r requirements-qa.txt -c constraints.txt
-      - run: playwright install --with-deps chromium
+      - run: bash scripts/install_browser.sh
       - name: Full release gate (fresh database, MCP, evals, browser)
         run: python scripts/release_qa.py --browser
       - uses: actions/upload-artifact@v4

@@ -73,7 +73,7 @@ jobs:
         if: ${{ !cancelled() && steps.health.outcome == 'success' }}
         run: |
           pip install -r requirements-qa.txt -c constraints.txt
-          playwright install --with-deps chromium
+          bash scripts/install_browser.sh
       - name: Hosted desktop and mobile UI acceptance
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: UI_OUTPUT=hosted-ui python scripts/ui_smoke.py
