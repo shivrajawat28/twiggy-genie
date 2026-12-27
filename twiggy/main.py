@@ -1,4 +1,5 @@
-import asyncio,json,os,weakref,time
+import asyncio,json,os,weakref,time,sqlite3
+from contextlib import suppress
 from collections import deque,OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,6 +13,9 @@ from .models import Profile,Signup,Login,Diet
 from .mcp_server import mcp
 from . import commerce as co, groups
 from .agent import run_agent
+from . import db as database
+from .ops import (RequestTelemetryMiddleware, telemetry, ops_authorized,
+                  chat_admission, AdmissionRejected)
 ROOT=Path(__file__).resolve().parents[1]
 mcp_app=mcp.streamable_http_app()
 @asynccontextmanager
@@ -60,6 +64,30 @@ async def mcp_security(request,call_next):
 def user(authorization:str|None=Header(default=None)):return authenticate(authorization)
 @app.get('/health')
 def health():return {'status':'ok','version':VERSION}
+@app.get('/ready')
+def ready():
+    # Read-only dependency probe: don't create a missing DB or reveal errors/paths.
+    try:
+        uri=Path(database.DB_PATH).resolve().as_uri()+'?mode=ro'
+        conn=sqlite3.connect(uri,uri=True,timeout=0.5)
+        try:
+            if conn.execute('SELECT COUNT(*) FROM restaurants').fetchone()[0]!=120 or conn.execute('SELECT COUNT(*) FROM dishes').fetchone()[0]!=3000:
+                raise RuntimeError('catalogue incomplete')
+        finally:
+            conn.close()
+    except (OSError,sqlite3.Error,RuntimeError):
+        return JSONResponse({'status':'not_ready'},status_code=503,headers={'Cache-Control':'no-store'})
+    return JSONResponse({'status':'ready','version':VERSION},headers={'Cache-Control':'no-store'})
+
+@app.get('/ops/metrics',include_in_schema=False)
+def metrics(x_ops_key:str|None=Header(default=None)):
+    if len(os.getenv('OPS_METRICS_KEY',''))<32:
+        return JSONResponse({'error':'NOT_FOUND'},404,headers={'Cache-Control':'no-store'})
+    if not ops_authorized(x_ops_key):
+        return JSONResponse({'error':'UNAUTHORIZED'},401,headers={'Cache-Control':'no-store'})
+    return JSONResponse({**telemetry.snapshot(),'inflight_chat':chat_admission.count()},
+                        headers={'Cache-Control':'no-store'})
+
 @app.post('/api/eval/token')
 def eval_token(p:Profile):
     if os.getenv('ENABLE_EVAL_TOKEN','true').lower()!='true':raise CommerceError('DISABLED','Evaluation access disabled',403)
@@ -134,6 +162,12 @@ class Chat(BaseModel):
 locks=weakref.WeakValueDictionary()
 @app.post('/api/chat')
 async def chat(data:Chat,u=Depends(user),authorization:str=Header()):
+    try:
+        chat_admission.acquire(u)
+    except AdmissionRejected as exc:
+        telemetry.event('chat_busy' if exc.code=='CHAT_BUSY' else 'chat_rate_limit')
+        return JSONResponse({'error':exc.code,'detail':'Genie is busy. Retry after the indicated delay.'},
+                            status_code=429,headers={'Retry-After':str(exc.retry_after)})
     q=asyncio.Queue()
     async def emit(v):await q.put(v)
     async def work():
@@ -148,10 +182,22 @@ async def chat(data:Chat,u=Depends(user),authorization:str=Header()):
                     await emit({'type':'delta','text':(' ' if i else '')+' '.join(words[i:i+4])})
                     await asyncio.sleep(0.015)
                 await emit({'type':'done',**r})
+                telemetry.agent_result(r)
+                telemetry.event('chat_done')
             except Exception:
+                telemetry.event('chat_error')
                 await emit({'type':'error','message':'Genie is temporarily unavailable. Check your cart and order history before retrying.'})
             finally:await q.put(None)
-    task=asyncio.create_task(work())
+    try:
+        task=asyncio.create_task(work())
+    except BaseException:
+        chat_admission.release(u)
+        raise
+    def finished(t):
+        # Also runs if cancellation happens before the first coroutine instruction.
+        chat_admission.release(u)
+        if t.cancelled():telemetry.event('chat_cancelled')
+    task.add_done_callback(finished)
     async def gen():
         try:
             while True:
@@ -159,7 +205,10 @@ async def chat(data:Chat,u=Depends(user),authorization:str=Header()):
                 if v is None:break
                 yield 'data: '+json.dumps(v,ensure_ascii=False)+'\n\n'
         finally:
-            if not task.done():task.cancel()
+            if not task.done():
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
     return StreamingResponse(gen(),media_type='text/event-stream',headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})
 
 @app.post('/api/groups')
@@ -180,3 +229,6 @@ app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 @app.get('/',include_in_schema=False)
 def index():return FileResponse(ROOT/'static'/'index.html')
 app.mount('/',mcp_app)
+
+# Outer application middleware adds a fresh ID and measures full streaming lifetime.
+app.add_middleware(RequestTelemetryMiddleware)

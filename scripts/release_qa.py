@@ -32,6 +32,7 @@ def main():
         else:checks.append({'name':'JavaScript syntax','passed':False,'required':True,'reason':'node not installed'})
         run('original data audit',[py,'scripts/data_audit.py'])
         run('unit/regression/fuzz/provider-contract',[py,'-m','unittest','discover','-s','tests','-v'])
+        run('real HTTP production ops and admission smoke',[py,'scripts/ops_smoke.py'])
         with (q/'server.log').open('w') as log:
             server=subprocess.Popen([py,'-m','uvicorn','twiggy.main:app','--host','127.0.0.1','--port',str(port)],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
             try:

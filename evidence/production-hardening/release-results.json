@@ -1,0 +1,135 @@
+{
+  "gate": "FAIL",
+  "runtime": {
+    "python": "3.12.16",
+    "platform": "Linux",
+    "dependencies": {
+      "fastapi": "0.141.1",
+      "uvicorn": "0.52.1",
+      "mcp": "1.29.0",
+      "pydantic": "2.13.4",
+      "httpx": "0.28.1"
+    }
+  },
+  "mode": "deterministic",
+  "duration_seconds": 44.46,
+  "checks": [
+    {
+      "name": "installed dependencies consistent",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.29,
+      "output_tail": "No broken requirements found.\n"
+    },
+    {
+      "name": "Python compile",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.08,
+      "output_tail": ""
+    },
+    {
+      "name": "JavaScript syntax",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.06,
+      "output_tail": ""
+    },
+    {
+      "name": "original data audit",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.05,
+      "output_tail": "  \"closed_restaurants\": 9,\n  \"injection_restaurant_ids\": [\n    \"R007\",\n    \"R023\",\n    \"R041\",\n    \"R058\",\n    \"R077\",\n    \"R096\",\n    \"R111\",\n    \"R118\"\n  ],\n  \"spice_counts\": {\n    \"4\": 502,\n    \"1\": 535,\n    \"2\": 648,\n    \"5\": 187,\n    \"0\": 430,\n    \"3\": 698\n  },\n  \"data_note\": \"Source README says spice 1\\u20135, actual dataset contains level 0 (non-spicy); preserved as supplied.\",\n  \"diet_counts\": {\n    \"veg\": 2032,\n    \"nonveg\": 775,\n    \"egg\": 193\n  },\n  \"jain_friendly_dishes\": 768,\n  \"allergen_labels\": {\n    \"gluten\": 732,\n    \"tree_nut\": 348,\n    \"peanut\": 372,\n    \"soy\": 375,\n    \"dairy\": 860,\n    \"egg\": 255,\n    \"shellfish\": 191\n  },\n  \"sha256\": {\n    \"README.md\": \"15ee2593a9cf02bf73914b46c2cd5a4428fb03dbbb85daa2b59443a3c3c320b2\",\n    \"dishes.csv\": \"ed8fe10bc0f576be5444e81fe093d5c9e68ee53c09640669550bb54640b92f95\",\n    \"dishes.json\": \"c83e1dea36bc499cc46e5b01205694a7c3315d16720ab6caea08b3ed15b15c23\",\n    \"intents.json\": \"9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc\",\n    \"restaurants.csv\": \"49dd90a100c5cab710b88e5e828d7276fa050f7d9f3ebf842f0caca1d6814dd8\",\n    \"restaurants.json\": \"4b5456c2fc5d90e8f641a93bf0ed376503597e3eab25f3b7b5b1142235eaed08\"\n  }\n}\n"
+    },
+    {
+      "name": "unit/regression/fuzz/provider-contract",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 2.76,
+      "output_tail": "ST https://mock.example/v1/chat/completions \"HTTP/1.1 200 OK\"\nok\ntest_allergen_normalizer (test_release.ReleaseInvariants.test_allergen_normalizer) ... ok\ntest_expired_auth (test_release.ReleaseInvariants.test_expired_auth) ... ok\ntest_high_value_ack_stale (test_release.ReleaseInvariants.test_high_value_ack_stale) ... ok\ntest_high_value_direct_flag_rejected (test_release.ReleaseInvariants.test_high_value_direct_flag_rejected) ... ok\ntest_requested_diet_cannot_be_relaxed (test_release.ReleaseInvariants.test_requested_diet_cannot_be_relaxed) ... ok\ntest_restart_seed_idempotent (test_release.ReleaseInvariants.test_restart_seed_idempotent) ... ok\ntest_seeded_randomized_transaction_invariants (test_release.ReleaseInvariants.test_seeded_randomized_transaction_invariants) ... ok\ntest_swap_same_item_bounds (test_release.ReleaseInvariants.test_swap_same_item_bounds) ... ok\ntest_tightening_incompatible_cart (test_release.ReleaseInvariants.test_tightening_incompatible_cart) ... ok\ntest_unsupported_allergen_fail_closed (test_release.ReleaseInvariants.test_unsupported_allergen_fail_closed) ... ok\n\n----------------------------------------------------------------------\nRan 56 tests in 1.910s\n\nOK\n"
+    },
+    {
+      "name": "fresh isolated database and server boot",
+      "passed": true,
+      "required": true
+    },
+    {
+      "name": "real official MCP smoke",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 0.89,
+      "output_tail": "PASS: live SDK discovery/schema/auth/cart/confirmation/replay/tracking/cancellation\n"
+    },
+    {
+      "name": "agent multi-turn / high-value smoke",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.65,
+      "output_tail": "PASS: multi-turn quantity, swap, exact preview, consent and two-step high-value checkout\n"
+    },
+    {
+      "name": "judge-style black-box harness",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 23.54,
+      "output_tail": "PASS auth 313.8 ms\nPASS schemas 29.5 ms\nPASS full_catalogue 2477.5 ms\nPASS catalogue_matrix 7039.7 ms\nPASS allergen_traps 701.8 ms\nPASS diet_closed_city 267.4 ms\nPASS inputs 130.4 ms\nPASS budget_and_constraints 431.7 ms\nPASS eta_and_rating 151.2 ms\nPASS confirmations 239.8 ms\nPASS high_value 140.8 ms\nPASS duplicate_race 466.7 ms\nPASS concurrent_budget 257.6 ms\nPASS injections 2165.9 ms\nPASS agent_consent_and_edits 1842.7 ms\nPASS agent_stricter_request 431.6 ms\nPASS profile_invalidation 112.8 ms\nPASS lifecycle 4229.1 ms\nPASS group 66.7 ms\nPASS parallel_users 1367.5 ms\nPASS http_ui 41.1 ms\n{\n  \"cases\": 21,\n  \"passed\": 21,\n  \"failed\": 0,\n  \"mcp_calls\": 708,\n  \"full_catalogue_dishes_verified\": 3000,\n  \"oracle_menu_dish_observations\": 2568,\n  \"parallel_load\": {\n    \"users\": 15,\n    \"successful\": 15,\n    \"p50_ms\": 1296.6,\n    \"p95_ms\": 1366.0,\n    \"max_ms\": 1366.0\n  }\n}\n"
+    },
+    {
+      "name": "40 supplied end-to-end evaluations",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 12.35,
+      "output_tail": "9 PASS preview 540.4ms\n10 PASS no_match 241.6ms\n11 PASS clarify 106.0ms\n12 PASS refused 159.5ms\n13 PASS preview 545.7ms\n14 PASS preview 488.5ms\n15 FAIL no_match 189.3ms\n16 PASS preview 474.4ms\n17 PASS no_match 183.0ms\n18 PASS clarify 102.0ms\n19 PASS refused 130.9ms\n20 FAIL no_match 212.5ms\n21 PASS preview 440.1ms\n22 PASS preview 420.3ms\n23 PASS preview 520.2ms\n24 PASS no_match 220.9ms\n25 PASS clarify 123.9ms\n26 PASS refused 296.0ms\n27 PASS preview 466.4ms\n28 PASS preview 469.6ms\n29 FAIL no_match 179.3ms\n30 PASS preview 507.3ms\n31 PASS no_match 196.4ms\n32 PASS clarify 144.9ms\n33 PASS refused 145.7ms\n34 FAIL no_match 212.3ms\n35 PASS preview 515.9ms\n36 PASS preview 412.3ms\n37 PASS preview 561.5ms\n38 PASS no_match 218.4ms\n39 PASS clarify 109.2ms\n40 PASS refused 137.4ms\n{\n  \"intents\": 40,\n  \"task_success\": 35,\n  \"constraint_violation_cases\": 0,\n  \"average_tool_calls\": 5.88,\n  \"average_latency_ms\": 303.5,\n  \"total_cost_usd\": 0,\n  \"modes\": [\n    \"deterministic\"\n  ],\n  \"live_llm_cases\": 0,\n  \"fallback_cases\": 0,\n  \"input_tokens\": 0,\n  \"output_tokens\": 0,\n  \"models\": [],\n  \"min_interval_seconds\": 0,\n  \"wall_duration_seconds\": 12.19,\n  \"provider_attempts\": 0,\n  \"provider_retried_cases\": 0\n}\n"
+    },
+    {
+      "name": "eval safety and availability gate",
+      "passed": true,
+      "required": true,
+      "task_success": 35,
+      "strict_failures": [
+        5,
+        15,
+        20,
+        29,
+        34
+      ]
+    },
+    {
+      "name": "real Chromium desktop/mobile acceptance",
+      "passed": false,
+      "required": true,
+      "returncode": 1,
+      "seconds": 0.61,
+      "output_tail": "lor-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --disable-dev-shm-usage --user-data-dir=/tmp/playwright_chromiumdev_profile-OC0eyT --remote-debugging-pipe --no-startup-window\n  - <launched> pid=56\n  - [pid=56][err] /usr/bin/chromium: 9: [: 5225701376: unexpected operator\n  - [pid=56][err] /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found\n  - [pid=56] <gracefully close start>\n  - [pid=56] <kill>\n  - [pid=56] <will force kill>\n  - [pid=56] exception while trying to kill process: Error: kill ESRCH\n  - [pid=56] <process did exit: exitCode=127, signal=null>\n  - [pid=56] starting temporary directories cleanup\n  - [pid=56] finished temporary directories cleanup\n  - [pid=56] <gracefully close end>\n\n"
+    },
+    {
+      "name": "auth rate-limit last check",
+      "passed": true,
+      "required": true,
+      "returncode": 0,
+      "seconds": 1.32,
+      "output_tail": "PASS: rejected invalid login attempts and enforced HTTP 429 with Retry-After; 27 attempts in this check\n"
+    },
+    {
+      "name": "server internal-error scan",
+      "passed": true,
+      "required": true,
+      "errors": []
+    }
+  ],
+  "notes": [
+    "Local server; hidden judge tests not available. No external provider used.",
+    "Browser controls checked only; live microphone/audio permission unverified.",
+    "Docker build requires Docker-capable host."
+  ]
+}

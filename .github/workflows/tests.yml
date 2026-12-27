@@ -35,4 +35,5 @@ jobs:
           trap 'docker logs twiggy-qa; docker stop twiggy-qa || true' EXIT
           for i in $(seq 1 40); do curl -fs http://127.0.0.1:8000/health && break; sleep 1; done
           curl -fs http://127.0.0.1:8000/health
+          curl -fs http://127.0.0.1:8000/ready
           curl -fs -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' http://127.0.0.1:8000/api/eval/token
