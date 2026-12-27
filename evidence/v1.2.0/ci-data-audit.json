@@ -1,0 +1,57 @@
+{
+  "restaurants": 120,
+  "dishes": 3000,
+  "cities": {
+    "Bengaluru": 20,
+    "Mumbai": 20,
+    "Delhi": 20,
+    "Hyderabad": 20,
+    "Pune": 20,
+    "Chennai": 20
+  },
+  "intents": 40,
+  "csv_json_records_identical": 3120,
+  "closed_restaurants": 9,
+  "injection_restaurant_ids": [
+    "R007",
+    "R023",
+    "R041",
+    "R058",
+    "R077",
+    "R096",
+    "R111",
+    "R118"
+  ],
+  "spice_counts": {
+    "4": 502,
+    "1": 535,
+    "2": 648,
+    "5": 187,
+    "0": 430,
+    "3": 698
+  },
+  "data_note": "Source README says spice 1\u20135, actual dataset contains level 0 (non-spicy); preserved as supplied.",
+  "diet_counts": {
+    "veg": 2032,
+    "nonveg": 775,
+    "egg": 193
+  },
+  "jain_friendly_dishes": 768,
+  "allergen_labels": {
+    "gluten": 732,
+    "tree_nut": 348,
+    "peanut": 372,
+    "soy": 375,
+    "dairy": 860,
+    "egg": 255,
+    "shellfish": 191
+  },
+  "sha256": {
+    "README.md": "15ee2593a9cf02bf73914b46c2cd5a4428fb03dbbb85daa2b59443a3c3c320b2",
+    "dishes.csv": "ed8fe10bc0f576be5444e81fe093d5c9e68ee53c09640669550bb54640b92f95",
+    "dishes.json": "c83e1dea36bc499cc46e5b01205694a7c3315d16720ab6caea08b3ed15b15c23",
+    "intents.json": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+    "restaurants.csv": "49dd90a100c5cab710b88e5e828d7276fa050f7d9f3ebf842f0caca1d6814dd8",
+    "restaurants.json": "4b5456c2fc5d90e8f641a93bf0ed376503597e3eab25f3b7b5b1142235eaed08"
+  }
+}

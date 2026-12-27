@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0 — 27 December 2026
+
+- Added privacy-preserving request correlation, full-stream duration metrics, aggregate agent usage and protected operational telemetry.
+- Added database readiness probe, bounded per-user/global chat admission and 429 retry feedback.
+- Added private online SQLite snapshot, integrity checking and no-overwrite recovery tooling.
+- Added eight production tests, real HTTP operational smoke, mandatory Chromium launch probe with dependency-install fallback and Docker readiness checks.
+- Persisted original challenge tools/routes and deterministic safety invariants. No paid infrastructure or live payments.
+
+
 ## 1.1.3 — strict hosted QA and quota-resilience (26 December 2026)
 
 - Bounded retry for transient transport/provider failures; short HTTP 429 retries respect provider guidance. Long cooldowns suspend further Gemini requests process-wide and use the explicitly labelled safe fallback.

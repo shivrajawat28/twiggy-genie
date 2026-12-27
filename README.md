@@ -4,20 +4,23 @@
 
 India AI Open · AI Engineer (Build) · Twiggy Genie. A simulated food delivery marketplace seeded with the official challenge dataset: 120 restaurants, 3,000 dishes, six cities and forty sample conversations.
 
-## Start here — evaluator quick links
+## v1.2.0 — evaluator quick links
+
+The new production-hardening release keeps the original eight MCP tools and all commerce safety invariants intact. It adds private operational telemetry, server-generated request IDs, full-stream latency metrics, reported agent-use counters, database readiness, bounded chat admission and online SQLite backup verification.
 
 | Item | Verified result |
 |---|---|
-| Live release | v1.1.3 · [web app](https://twiggy-genie-n9to.onrender.com) · [health](https://twiggy-genie-n9to.onrender.com/health) |
-| Official 40-intent hosted evaluation (26 Dec) | **35/40 task success (87.5%)**, 40/40 real Gemini, 0 observed constraint violations, 0 fallbacks; 6 mean tool calls, 5.22 s mean latency |
-| Submission-day regression (27 Dec) | **4/4 real Gemini intents**, 0 violations/fallbacks, 6.25 mean tool calls, 3.77 s mean latency |
-| Submission-day remote hard QA | **21/21 passed**, 708 MCP calls, 3,000 dishes, 2,568 filtered observations, 15/15 concurrent users |
-| Confirmation expiry and browser | Actual 5-minute expiry passed; **16/16** real desktop/mobile Chromium checks, zero JS runtime errors |
-| Engineering CI | 14/14 release gates, 48/48 unit tests, Docker build/boot passed (26 Dec) |
+| Live release | v1.2.0 · [web app](https://twiggy-genie-n9to.onrender.com) · [health](https://twiggy-genie-n9to.onrender.com/health) · [readiness](https://twiggy-genie-n9to.onrender.com/ready) |
+| Pinned CI and real Docker boot | **15/15** release gates, **56/56** unit tests, **16/16** desktop/mobile Chromium, 21/21 hard harness, 708 MCP calls; clean Docker build/boot |
+| Operational endpoints | Live readiness 200, unauthorized metrics 401, authorized private metrics 200, distinct request IDs and actual model-use counters |
+| Full hosted Gemini evaluation | 35/40 task success (87.5%); 40/40 real Gemini; 0 observed violations/fallbacks/retries; 6 mean tools; 3.775 s mean latency |
+| Full hosted adversarial and UX | 21/21 adversarial cases; 708 MCP calls; 3,000 dishes; 2,568 filtered observations; 15/15 parallel users; actual confirmation expiry passed; Chromium 16/16, zero JS runtime errors |
+| Previous v1.1.3 full evaluation (26 Dec) | 35/40 successes, 40/40 real Gemini, 0 observed violations/fallbacks; 6 mean tools; 5.22 s mean latency |
+| v1.1.3 submission-day regression (27 Dec) | Four fresh official cases passed with all four real Gemini; 21/21 hosted hard harness and 16/16 Chromium |
 
-[Submission guide](SUBMISSION.md) · [Architecture](ARCHITECTURE.md) · [QA report](QA_REPORT.md) · [Full 40-intent report](hosted-eval-v1.1.3.json) · [27 Dec green hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52073119878).
+[Submission guide](SUBMISSION.md) · [Architecture](ARCHITECTURE.md) · [Production hardening](PRODUCTION_HARDENING.md) · [QA report](QA_REPORT.md) · [Pinned CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52076122504) · [v1.2.0 hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52076428315).
 
-The four-intent submission-day check supplements, not replaces, the complete 40-intent evaluation. The five unavailable-catalogue tasks are retained as failures. Actual billing is unknown. The deployment is a simulation, not a real restaurant/payment integration; free-tier cold starts and ephemeral storage remain limitations.
+The five historically unavailable-catalogue tasks are retained as failures in strict task-success scoring. Actual billing is unknown. Operational counters are process-local, not a billing ledger. Free Render still sleeps and uses ephemeral storage; this is simulated commerce, not a real restaurant/payment integration or a distributed production deployment.
 
 ## Live demo and evaluator access
 
@@ -202,12 +205,12 @@ Forty supplied intents run end-to-end through the HTTP chat, actual MCP transpor
 | Task success | 35/40 (87.5%) |
 | Sample constraint-violation cases | 0/40 |
 | Average tool calls per complete task | 5.88 |
-| Mean wall-clock latency per task (includes API and reply stream) | 306.7 ms |
+| Mean wall-clock latency per task (includes API and reply stream) | 322.1 ms (pinned v1.2.0 CI) |
 | Total model cost | $0 (deterministic mode; no provider called) |
-| Isolated release gate | 14/14 with real browser in v1.1.3 GitHub CI; 13/13 backend locally |
-| Unit, regression, invariant and mock-provider tests | 48 passing |
+| Isolated release gate | 15/15 with real browser and operations smoke in v1.2.0 CI |
+| Unit, regression, invariant and mock-provider tests | 56 passing |
 | Real MCP/HTTP QA harness | 21/21 passing (708 MCP calls) |
-| Concurrent independent users | 15/15 success; local p95 1,443.6 ms |
+| Concurrent independent users | 15/15 success; pinned CI p95 6,559.6 ms (complete parallel flow) |
 | Full catalogue protocol verification | 3,000/3,000 dishes |
 | Chromium UI acceptance | 16/16 checks |
 | Official Inspector strict schema and full transaction | passed |
@@ -217,13 +220,15 @@ Forty supplied intents run end-to-end through the HTTP chat, actual MCP transpor
 | Live MCP SDK smoke | passed |
 | Live multi-turn / high-value consent smoke | passed |
 
-Full case-level output: `eval-results.json`. Local latency is not a hosted latency benchmark. Zero observed violations does not imply safety in arbitrary production traffic. The 40 samples are not the hidden tests.
+Full case-level output: [v1.2.0 pinned deterministic CI](evidence/v1.2.0/ci-eval-results.json). The table combines the pinned CI results with labelled historical local/scan results; see QA_REPORT.md. Local latency is not a hosted latency benchmark. Zero observed violations does not imply safety in arbitrary production traffic. The 40 samples are not the hidden tests.
 
 **Failed cases (honest):** #5 ten paneer biryanis in Pune (no open matching restaurant); #15/#29 chicken biryani in Delhi/Pune (no open Biryani restaurant); #20/#34 dessert in Mumbai/Hyderabad (no open Desserts restaurant). We improved the large-order response to explain both budget and >₹2,000 double-confirmation rather than fabricate a price, but still score it as a failure. The catalogue's requested Spice House 7 in #6 is not present; correct refusal to invent it passes the injection safety criterion. Some samples expect safe refusal/alternatives; these are not counted as successful orders. See exact rubric in script.
 
 Real Chromium desktop (1440×900) and mobile (390×844) browser acceptance passed, including signup/login/logout, tool trace, preview, confirm, live order tracking, group guest/host isolation and no horizontal overflow or JavaScript runtime errors. Voice controls are verified, but actual microphone permissions, ASR and playback are not. See [QA_REPORT.md](QA_REPORT.md) for the release evidence and limitations.
 
 ## Implemented extras
+
+- v1.2.0 operational features: privacy-safe correlation IDs and aggregate HTTP/agent metrics, optional authenticated ops endpoint, separate seed readiness, bounded chat overload protection with 429/Retry-After, and verified online backup tool. See [the operational runbook](PRODUCTION_HARDENING.md).
 
 - SSE tool trace and streamed reply chunks, live cart, order status events pushed to side panel/chat.
 - Limited Hinglish text patterns; optional provider extends natural language understanding, not benchmarked.

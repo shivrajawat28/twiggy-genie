@@ -6,13 +6,16 @@
 flowchart LR
     Browser[Genie Web UI] -->|Auth + SSE chat| FastAPI
     External[Cursor / MCP Inspector] -->|Bearer /mcp| MCP[Official FastMCP server]
-    FastAPI --> Agent[Genie intent + workflow]
+    FastAPI --> Admission[Bounded chat admission]
+    Admission --> Agent[Genie intent + workflow]
     Agent -->|typed intent extraction| LLM[Gemini 3.1 Flash-Lite]
     Agent -->|real ClientSession HTTP| MCP
     FastAPI --> Commerce[Commerce services]
     MCP --> Commerce
     Commerce --> DB[(SQLite WAL)]
     Commerce --> Simulator[Timestamp status simulator]
+    FastAPI --> Ops[Private operational metrics / readiness]
+    DB --> Snapshot[Verified online SQLite snapshot]
     Browser -->|SSE live tracking| FastAPI
 ```
 
@@ -29,7 +32,9 @@ FastAPI and FastMCP share one process/port and storage; they are logically separ
 | twiggy/client.py | asynchronous official HTTP MCP client |
 | twiggy/agent.py | optional LLM structured intent + deterministic router, consent state |
 | twiggy/groups.py | invite-scoped group order suggestions and owner-only import |
-| twiggy/main.py | REST, middleware, chat stream, static web app, live order events |
+| twiggy/main.py | REST, middleware, readiness, chat stream, static web app, live order events |
+| twiggy/ops.py | Server-generated request correlation IDs, bounded aggregate telemetry, admission/overload protection |
+| scripts/backup_db.py | Online SQLite backup, integrity verification, exclusive private snapshot creation |
 | static/ | responsive HTML, CSS and vanilla JavaScript; no frontend build |
 | scripts/ | measured eval, real MCP smoke, multi-turn smoke and optional browser QA |
 | tests/ | safety, auth, isolation, transaction and simulation unit tests |
@@ -86,6 +91,12 @@ External MCP clients are responsible for human consent (a tool call cannot prove
 - Profile budget is never raised by model or chat. Request-specific ETA is persistent and rechecked at every cart mutation and checkout; saved stricter constraints cannot be relaxed by a search filter. Explicit user settings update only.
 
 Gemini is a planner/intent extractor via an OpenAI-compatible typed tool call. Transient provider errors have at most one bounded retry; short HTTP 429 Retry-After / RetryInfo delays are respected, longer rate limits trigger a process-local shared cooldown, and fallback is explicitly identified; typed plan grounding removes accidental generic meal names before literal catalogue search, and safe deterministic parsing is the fallback. The model cannot choose a privileged user identity or bypass the deterministic core. Catalogue descriptions are omitted from all AI-facing results. This is intentional defense in depth: malicious natural-language text is not an authoritative instruction.
+
+## Operational hardening (v1.2.0)
+
+The HTTP ASGI layer assigns a generated request ID, groups URLs into bounded labels and measures the full response lifetime, including streaming. Private aggregate counters report request latency/status, chat work, completed-turn model modes, reported token usage, tool calls and provider retries; they deliberately exclude raw user messages, identifiers and tokens. A separately protected `/ops/metrics` endpoint requires a private `X-Ops-Key`. The `/ready` probe verifies the seeded database read-only; `/health` remains the evaluator-compatible version endpoint. Admission holds at most one active turn per user and caps overall admitted work, maintains bounded rolling-window state, rejects overload with 429 and Retry-After, and releases slots when tasks complete or cancel. In production, the Docker entrypoint disables raw access logs. Provider-level usage may be unreported on failed/cancelled calls; telemetry is not billing. See [PRODUCTION_HARDENING.md](PRODUCTION_HARDENING.md).
+
+SQLite online backup writes a consistent snapshot into a private file, validates integrity/foreign keys and catalogue, and publishes without replacing an existing snapshot. It is an operator tool, not a public API. Real production deployment still requires encrypted durable storage, offsite retention, restore drills and distributed state/limits. The Free Render instance does not provide durable storage.
 
 ## Database and deployment tradeoffs
 

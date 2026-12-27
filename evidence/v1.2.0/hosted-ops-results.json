@@ -1,0 +1,512 @@
+{
+  "timestamp_utc": "2026-12-27T07:55:37.423265+00:00",
+  "base_url": "https://twiggy-genie-n9to.onrender.com",
+  "health": {
+    "http_status": 200,
+    "version": "1.2.0",
+    "status": "ok"
+  },
+  "readiness": {
+    "http_status": 200,
+    "version": "1.2.0",
+    "status": "ready"
+  },
+  "metrics_missing_key_status": 401,
+  "metrics_wrong_key_status": 401,
+  "metrics_valid_key_status": 200,
+  "unique_request_ids": true,
+  "snapshot": {
+    "scope": "process",
+    "uptime_seconds": 927.71,
+    "inflight_http": 1,
+    "latency_buckets_ms": [
+      25,
+      100,
+      250,
+      500,
+      1000,
+      3000,
+      10000,
+      30000
+    ],
+    "requests": [
+      {
+        "group": "auth",
+        "method": "POST",
+        "status_class": "2xx",
+        "count": 6,
+        "incomplete": 0,
+        "duration_sum_ms": 1202.28,
+        "cumulative_le": [
+          2,
+          2,
+          2,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      {
+        "group": "auth",
+        "method": "POST",
+        "status_class": "4xx",
+        "count": 2,
+        "incomplete": 0,
+        "duration_sum_ms": 593.43,
+        "cumulative_le": [
+          0,
+          0,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "group": "cart",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 49,
+        "incomplete": 0,
+        "duration_sum_ms": 193.34,
+        "cumulative_le": [
+          49,
+          49,
+          49,
+          49,
+          49,
+          49,
+          49,
+          49
+        ]
+      },
+      {
+        "group": "cart",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 1,
+        "incomplete": 0,
+        "duration_sum_ms": 1.73,
+        "cumulative_le": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "group": "catalogue",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 6,
+        "incomplete": 0,
+        "duration_sum_ms": 188.25,
+        "cumulative_le": [
+          4,
+          5,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      {
+        "group": "chat",
+        "method": "POST",
+        "status_class": "2xx",
+        "count": 84,
+        "incomplete": 0,
+        "duration_sum_ms": 142734.72,
+        "cumulative_le": [
+          0,
+          0,
+          2,
+          2,
+          27,
+          74,
+          84,
+          84
+        ]
+      },
+      {
+        "group": "eval",
+        "method": "POST",
+        "status_class": "2xx",
+        "count": 129,
+        "incomplete": 0,
+        "duration_sum_ms": 3311.0,
+        "cumulative_le": [
+          108,
+          122,
+          129,
+          129,
+          129,
+          129,
+          129,
+          129
+        ]
+      },
+      {
+        "group": "eval",
+        "method": "POST",
+        "status_class": "4xx",
+        "count": 6,
+        "incomplete": 0,
+        "duration_sum_ms": 81.67,
+        "cumulative_le": [
+          5,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      {
+        "group": "groups",
+        "method": "POST",
+        "status_class": "2xx",
+        "count": 12,
+        "incomplete": 0,
+        "duration_sum_ms": 142.03,
+        "cumulative_le": [
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12,
+          12
+        ]
+      },
+      {
+        "group": "groups",
+        "method": "POST",
+        "status_class": "4xx",
+        "count": 3,
+        "incomplete": 0,
+        "duration_sum_ms": 11.85,
+        "cumulative_le": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "group": "health",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 223,
+        "incomplete": 0,
+        "duration_sum_ms": 3419.5,
+        "cumulative_le": [
+          211,
+          216,
+          221,
+          221,
+          222,
+          223,
+          223,
+          223
+        ]
+      },
+      {
+        "group": "mcp",
+        "method": "POST",
+        "status_class": "2xx",
+        "count": 1602,
+        "incomplete": 0,
+        "duration_sum_ms": 225981.66,
+        "cumulative_le": [
+          674,
+          1163,
+          1479,
+          1506,
+          1521,
+          1602,
+          1602,
+          1602
+        ]
+      },
+      {
+        "group": "mcp",
+        "method": "POST",
+        "status_class": "4xx",
+        "count": 4,
+        "incomplete": 0,
+        "duration_sum_ms": 4.13,
+        "cumulative_le": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "group": "ops",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 3,
+        "incomplete": 0,
+        "duration_sum_ms": 5.13,
+        "cumulative_le": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "group": "ops",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 4,
+        "incomplete": 0,
+        "duration_sum_ms": 4.82,
+        "cumulative_le": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "group": "orders",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 82,
+        "incomplete": 0,
+        "duration_sum_ms": 54793.1,
+        "cumulative_le": [
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          81,
+          81
+        ]
+      },
+      {
+        "group": "orders",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 1,
+        "incomplete": 0,
+        "duration_sum_ms": 3.28,
+        "cumulative_le": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "group": "other",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 11,
+        "incomplete": 0,
+        "duration_sum_ms": 245.07,
+        "cumulative_le": [
+          10,
+          10,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11
+        ]
+      },
+      {
+        "group": "other",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 34,
+        "incomplete": 0,
+        "duration_sum_ms": 2183.9,
+        "cumulative_le": [
+          27,
+          27,
+          27,
+          34,
+          34,
+          34,
+          34,
+          34
+        ]
+      },
+      {
+        "group": "other",
+        "method": "HEAD",
+        "status_class": "4xx",
+        "count": 1,
+        "incomplete": 0,
+        "duration_sum_ms": 1.31,
+        "cumulative_le": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "group": "profile",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 14,
+        "incomplete": 0,
+        "duration_sum_ms": 52.03,
+        "cumulative_le": [
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14
+        ]
+      },
+      {
+        "group": "profile",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 2,
+        "incomplete": 0,
+        "duration_sum_ms": 5.2,
+        "cumulative_le": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "group": "profile",
+        "method": "PUT",
+        "status_class": "2xx",
+        "count": 2,
+        "incomplete": 0,
+        "duration_sum_ms": 19.98,
+        "cumulative_le": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "group": "static",
+        "method": "GET",
+        "status_class": "2xx",
+        "count": 8,
+        "incomplete": 0,
+        "duration_sum_ms": 55.35,
+        "cumulative_le": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "group": "static",
+        "method": "GET",
+        "status_class": "4xx",
+        "count": 1,
+        "incomplete": 0,
+        "duration_sum_ms": 1.96,
+        "cumulative_le": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "events": {
+      "chat_busy": 0,
+      "chat_rate_limit": 0,
+      "chat_error": 0,
+      "chat_done": 84,
+      "chat_cancelled": 0
+    },
+    "agent_modes": {
+      "llm": 60,
+      "deterministic": 24,
+      "deterministic_fallback": 0,
+      "unknown": 0
+    },
+    "reported_agent_totals": {
+      "input_tokens": 27259,
+      "output_tokens": 1824,
+      "provider_attempts": 60,
+      "provider_retries": 0,
+      "tool_calls": 328
+    },
+    "inflight_chat": 0
+  },
+  "render_error_logs": {
+    "start_utc": "2026-12-27T07:40:15Z",
+    "end_utc": "2026-12-27T07:55:21.544497553Z",
+    "entries": 0,
+    "has_more": false
+  }
+}

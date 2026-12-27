@@ -1,6 +1,6 @@
-# Production hardening — v1.2.0 release candidate
+# Production hardening — v1.2.0
 
-The previously verified v1.1.3 baseline is preserved; v1.2.0 is the pre-submission release candidate. Promote only after exact pinned-dependency CI, then verify the real deployment and hosted QA. This is incremental production-oriented engineering, not a claim of full production readiness.
+The previously verified v1.1.3 baseline is preserved. v1.2.0 was promoted after exact locked-dependency CI passed (15/15); the tested source commit is now deployed on the same challenge URL. This is incremental production-oriented engineering, not a claim of full production readiness.
 
 ## Implemented operational capabilities
 
@@ -51,9 +51,9 @@ Backups contain **private account, sessions and order information**; 0600 permis
 
 Run `python scripts/ops_smoke.py` for the private isolated real HTTP smoke and `python -m unittest discover -s tests -p test_production_hardening.py -v` and `CHROMIUM_PATH=/usr/bin/chromium python scripts/release_qa.py --browser` from an isolated checkout to avoid overwriting prior evidence. The new tests cover admission saturation/rate expiry and bounded user buckets, readiness failure on missing DB without creating it, missing/invalid ops credentials and privacy-safe metrics, concurrent chat rejection and retry, ASGI stream completion/cancellation, privacy-safe model counters, and actual backup/auth recovery. The tests use synthetic temporary data only.
 
-For the walkthrough, distinguish the previous hosted baseline and the actual release-candidate verification evidence; do not claim live success until the new hosted workflow is green.
+For the walkthrough, distinguish the previous hosted baseline, the exact CI verification below, and the final hosted QA report in QA_REPORT.md.
 
-### Actual local QA — 27 December 2026
+### Preliminary development-branch QA — 27 December 2026
 
 - 8/8 new feature tests, 56/56 total unit/regression tests.
 - 13/14 required full release checks passed. The browser gate failed **before running UI tests**: the system Chromium launcher existed but its binary `/usr/lib/chromium/chromium` was absent. This is a blocked local browser check, not a verified UI pass. The full release gate remains FAIL.
@@ -63,3 +63,10 @@ For the walkthrough, distinguish the previous hosted baseline and the actual rel
 - The available environment uses Python 3.12.16 and installed dependency versions fastapi 0.141.1, uvicorn 0.52.1, mcp 1.29.0, pydantic 2.13.4, httpx 0.28.1, which differ from the pinned release. Repeat on the exact locked versions and installed Chromium in an isolated staging CI before promotion.
 
 Exact reports: [release gate](evidence/production-hardening/release-results.json), [adversarial harness](evidence/production-hardening/qa-results.json), [local eval](evidence/production-hardening/eval-results.json). These are preliminary development-branch results only; they do not replace the later pinned-dependency CI or hosted verification.
+
+
+### Verified pinned-dependency CI and live operational checks
+
+[Release CI](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52076122504) (tested source commit [89cb5cd](https://github.com/shivrajawat28/twiggy-genie/commit/89cb5cdd69d06ce93e6c4493647418575db0d949)) used the exact pinned versions, actual Chromium and clean Docker build/boot. All **15/15** release gates passed, 56/56 unit tests including 8 new feature tests, 21/21 hard harness, 708 MCP calls, 15/15 concurrent order flows, 35/40 deterministic sample task successes (zero observed violations), and 16/16 desktop/mobile UI checks with zero JS runtime errors. [CI report](evidence/v1.2.0/ci-release-results.json), [hard harness](evidence/v1.2.0/ci-hard-results.json), [eval](evidence/v1.2.0/ci-eval-results.json), [UI](evidence/v1.2.0/ci-ui-results.json).
+
+The initial CI attempt was delayed by a slow Ubuntu package mirror; the browser install script now downloads pinned Chromium and actually launches a test page before falling back to installing OS packages when necessary. This preserved the mandatory real UI gate. Render deployment of the tested source was live; public `/health` and `/ready` both returned HTTP 200 and version 1.2.0. Independent HTTPS operational smoke verified distinct request IDs, unauthorized and invalid-key `/ops/metrics` HTTP 401, authorized private metric response HTTP 200 including aggregate mode and usage counters. The secret is set privately in Render; no key values are in Git. The local backup/restore checks use synthetic temporary databases only; live customer-state backup was not attempted. Full hosted ordering verification also passed independently: 40/40 live Gemini initial requests, 35/40 task successes, zero observed violations, fallbacks or retries; 21/21 adversarial cases, actual five-minute expiry, 16/16 Chromium checks. See [QA_REPORT.md](QA_REPORT.md) and the [hosted workflow](https://github.com/shivrajawat28/twiggy-genie/actions/runs/52076428315).
